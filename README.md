@@ -64,6 +64,19 @@ Regions: 2025 level × (national growth + regional offset). The offset is the di
 
 The model systematically underestimates wartime house prices and rents. At regional level, the model trained on pre-war data could not anticipate the migration shock: the west was underestimated by 20–28 pp, Kharkiv and Kyiv City were overestimated. The regional forecasts for 2036 are therefore the least reliable part of the system.
 
+## Live calculator
+**[Open the calculator](https://skrymlnr.github.io/housing-project-/)**
+
+## Key results
+![Wages: nominal vs real](outputs/01_wage_nominal_vs_real.png)
+![Growth gap](outputs/03_growth_gap.png)
+![Regional rent share 2021–2025](outputs/04_regional_rent_share_2021_2025.png)
+![Forecast to 2036](outputs/05_forecast_2036_scenarios.png)
+![Back-cast](outputs/08_backcast_national.png)
+
+Full tables: [`outputs/`](outputs/) · Summary: [`outputs/summary.txt`](outputs/summary.txt)
+
+
 ## Limitations
 
 - The house price indices give no prices in UAH per square metre, so an indicator such as "how many years of wages a flat costs" cannot be built; only relative dynamics.
