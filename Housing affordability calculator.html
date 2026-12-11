@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Housing affordability calculator</title>
+<meta name="claude:search" content="Interactive housing affordability calculator for Ukraine 2010–2036, in English with a switch to Ukrainian. Compares new-build and resale housing price indices with average wages and computes the share of wages spent on renting a one-room flat by region. Builds a forecast to 2036 with minimum, base and maximum scenarios, back-tests the model and estimates personal years of saving for a flat. Looks like a statistical bulletin dashboard with charts, tables and controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+/* VOICE work: an analytical tool for a sociology project, newspaper-graphics sober
+   IDEA a statistical bulletin datasheet: exact panels, one baseline, cobalt title strip
+   PICTURE the "scissors" chart of housing prices vs wages, then fans to 2036 and a crossing-lines savings calculator
+   COLOUR white ground, cobalt for wages, orange for new-build, magenta for resale, pale cobalt zones
+   TYPE Manrope 800 display + Inter text (both with Cyrillic)
+   LAYOUT strip title with language switch in the corner, key figures row, wide chart; sections as bands; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mut:light-dark(#555c6b,#9aa3b8);--zone:light-dark(#eef2ff,#11162a);--line:light-dark(#d6dbe8,#283049);--strip:light-dark(#1240e0,#13248a);--cob:light-dark(#1240e0,#7d97ff);--pri:light-dark(#e2530a,#ff8a4c);--sec:light-dark(#a41b8a,#e584d6);--cpi:light-dark(#7d8392,#8a91a6);--good:light-dark(#0b7a43,#4fd18b);--bad:light-dark(#c42525,#ff7070);--mid:light-dark(#a35f00,#f0b44c);--card:light-dark(#ffffff,#0f1426)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.zone{background:var(--zone)}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lede{max-width:70ch;margin:10px 0 0}
+svg text{font:13px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg .gl{stroke:var(--line);stroke-width:1}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{font:500 15px Inter,sans-serif;border:0;background:none;color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--cob);color:#fff}
+.seg button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:16px 0}
+.ctl label,.ctl .lab{font-size:14px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgb(0 0 0/.12);display:none;z-index:3;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}}
+</style>
+</head>
+<body>
+
+<style>
+.strip{background:var(--strip);color:#fff;padding:clamp(22px,3vw,40px) max(5vw,16px) 22px;position:relative}
+.strip h1{font-size:clamp(30px,4.4vw,50px);font-weight:800;max-width:22ch;padding-right:96px}
+.strip p{color:#dfe6ff;max-width:72ch;margin:12px 0 0}
+.lang{position:absolute;top:14px;right:max(2vw,12px);display:flex;border:1px solid rgb(255 255 255/.55);border-radius:10px;overflow:hidden}
+.lang button{font:600 14px Inter,sans-serif;color:#fff;background:none;border:0;min-height:40px;min-width:46px;padding:0 10px;cursor:pointer}
+.lang button[aria-pressed=true]{background:#fff;color:#1240e0}
+.lang button:focus-visible{outline:3px solid #ffd166;outline-offset:-3px}
+nav.scroll{display:flex;gap:4px;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;padding:8px 12px;border-radius:8px}
+nav.scroll a:hover{background:var(--zone)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){.strip h1{padding-right:0;margin-top:40px}}
+</style>
+<header class="strip">
+  <div class="lang" role="group" aria-label="Language / Мова"><button id="lgEn" aria-pressed="true" lang="en">EN</button><button id="lgUk" aria-pressed="false" lang="uk">УК</button></div>
+  <div class="wrap">
+    <h1 data-uk="До війни зарплати обганяли ціни на житло, у війну вже ні">Before the war, wages outran housing prices. Since 2022 they no longer do</h1>
+    <p data-uk="Аналітична система проєкту «Доступність житла та структурна нерівність в Україні (2010–2036)». Порівнює індекси цін на первинному й вторинному ринках, середню зарплату (номінальну й реальну) та оренду однокімнатної квартири по областях; будує прогноз до 2036 року в трьох сценаріях і перевіряє себе на минулих роках.">Analytical system of the project “Housing affordability and structural inequality in Ukraine (2010–2036)”. It compares new-build and resale housing price indices, the average wage (nominal and real) and the rent of a one-room flat by region; it forecasts to 2036 in three scenarios and tests itself on past years.</p>
+  </div>
+</header>
+<nav class="scroll" aria-label="Sections">
+  <a href="#scissors" data-uk="Ножиці">Scissors</a><a href="#regions" data-uk="Регіони">Regions</a><a href="#forecast" data-uk="Прогноз 2036">Forecast 2036</a><a href="#backcast">Back-cast</a><a href="#personal" data-uk="Мій калькулятор">My calculator</a><a href="#team" data-uk="Прогноз команди">Team forecast</a><a href="#method" data-uk="Методологія">Methodology</a>
+</nav>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:22px}
+.kpi{background:var(--card);padding:14px 16px}
+.kpi b{display:block;font:800 clamp(26px,3vw,34px)/1.1 Manrope,sans-serif;letter-spacing:-.02em}
+.kpi span{display:block;font-size:14px;color:var(--mut);margin-top:4px}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.mills{border-left:4px solid var(--cob);padding:4px 0 4px 14px;margin:18px 0 0;max-width:70ch}
+</style>
+<section class="band" id="scissors">
+  <div class="wrap">
+    <div class="kpis" id="kpis"></div>
+    <div class="two">
+      <div>
+        <h2 data-uk="Ціни на житло і зарплата, 2016 = 100">Housing prices and wages, 2016 = 100</h2>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Nominal or real">
+            <button id="vNom" aria-pressed="true" data-uk="Номінальні">Nominal</button><button id="vReal" aria-pressed="false" data-uk="Реальні (з поправкою на ІСЦ)">Real (CPI-adjusted)</button>
+          </div>
+        </div>
+        <div class="fig" id="chMain" style="min-height:380px"></div>
+        <p class="small mut" data-uk="Зарплата — середня за даними ПФУ (повний ряд без пропусків). Житло — ланцюгові квартальні індекси Держстату, перемножені в рівень. 2025 для житла та 2026 для зарплати й ІСЦ — оцінка за неповний рік.">Wages: average wage from the Pension Fund (complete series, no gaps). Housing: State Statistics chained quarterly indices multiplied into a level. 2025 for housing and 2026 for wages and CPI are estimates from an incomplete year.</p>
+      </div>
+      <div>
+        <h3 data-uk="Індекс «ножиць»: ціна житла, виміряна в зарплатах">The “scissors” index: housing price measured in wages</h3>
+        <p class="small mut" style="margin:6px 0 8px" data-uk="Індекс ціни ÷ індекс зарплати × 100. Нижче 100 — житло стало доступнішим, ніж у 2016.">Price index ÷ wage index × 100. Below 100 means housing is more affordable than in 2016.</p>
+        <div class="fig" id="chScis" style="min-height:250px"></div>
+        <div class="scroll"><table id="tPeriods"></table></div>
+      </div>
+    </div>
+    <p class="mills"><b data-uk="Рамка Міллза.">Mills's framework.</b> <span data-uk="«Не можу назбирати на квартиру» — особиста проблема. Якщо ж індекс цін на житло систематично випереджає зарплати в цілих регіонах і періодах, це вже публічна, структурна проблема: бар'єр закладений в економіці, а не в рішеннях окремої людини.">“I can't save up for a flat” is a personal trouble. When the housing price index systematically outpaces wages across whole regions and periods, it becomes a public, structural issue: the barrier is built into the economy, not into one person's choices.</span></p>
+  </div>
+</section>
+
+<style>
+.rows{display:grid;gap:2px;margin-top:8px}
+.rrow{display:grid;grid-template-columns:minmax(9em,14em) minmax(0,1fr) 4.2em 5.4em;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.rrow.h{font-size:13px;color:var(--mut);border:0}
+.rrow .nm{font-weight:600;font-size:15px;line-height:1.25}
+.rrow .nm small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.track{position:relative;height:22px}
+.track .bar{position:absolute;left:0;top:3px;height:16px;border-radius:3px;background:var(--cob)}
+.track .bar.ua{background:var(--ink)}
+.track .cmp{position:absolute;top:-1px;width:3px;height:24px;background:var(--pri);border-radius:2px}
+.track .thr{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--mut)}
+.rrow .v,.rrow .d{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--bad)}.dn{color:var(--good)}
+.ineq{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-top:14px}
+.ineq div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.ineq b{font:800 26px Manrope,sans-serif;display:block}
+@media(max-width:600px){.rrow.h{display:none}.rrow{grid-template-columns:minmax(0,1fr) 3.8em 4.8em}.rrow .track{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band zone" id="regions">
+  <div class="wrap">
+    <h2 data-uk="Скільки зарплати з'їдає оренда однокімнатної квартири">How much of the wage goes on renting a one-room flat</h2>
+    <p class="lede mut" data-uk="Середня плата за оренду (Держстат) ÷ середня номінальна зарплата в області (Держстат). Пунктир — поріг 30%, після якого житло зазвичай вважають обтяжливим. Помаранчева риска — рік порівняння. За 2022–2024 регіональних зарплат немає (не публікувалися під час воєнного стану).">Average rent (State Statistics) ÷ average nominal wage in the region (State Statistics). The dashed line is the 30% threshold above which housing is usually considered a burden. The orange tick marks the comparison year. Regional wages for 2022–2024 are missing (not published under martial law).</p>
+    <div class="ctl">
+      <span class="lab" data-uk="Рік">Year</span><div class="seg" id="ySel" role="group" aria-label="Year"></div>
+      <span class="lab" data-uk="порівняти з">compare with</span><div class="seg" id="cSel" role="group" aria-label="Comparison year"></div>
+    </div>
+    <div class="ineq" id="ineq"></div>
+    <div class="rows" id="rows"></div>
+    <p class="small mut" data-uk="Донецька та Луганська області — дані про оренду лише до 2022 року. Середні ціни Держстату — база для розрахунку ІСЦ, вони можуть суттєво відрізнятися від цін в оголошеннях (особливо для Києва); в окремих областях ціна не змінюється кілька місяців поспіль.">Donetsk and Luhansk oblasts: rent data only until 2022. State Statistics average prices are the base for the CPI and can differ substantially from listing prices (especially for Kyiv); in some oblasts the price stays unchanged for several months in a row.</p>
+  </div>
+</section>
+
+<style>
+.mult{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:10px}
+@media(max-width:860px){.mult{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.verdict{font:700 19px/1.35 Manrope,sans-serif;margin:16px 0 0;max-width:70ch}
+.rng{position:relative;height:22px}
+.rng .ln{position:absolute;top:9px;height:4px;background:color-mix(in srgb,var(--cob) 35%,transparent);border-radius:2px}
+.rng .b{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--cob)}
+.rng .now{position:absolute;top:2px;width:3px;height:18px;margin-left:-1px;background:var(--ink)}
+.rng .thr{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--mut)}
+.rrow.f{grid-template-columns:minmax(9em,14em) minmax(0,1fr) 4em}
+@media(max-width:600px){.rrow.f{grid-template-columns:minmax(0,1fr) 4em}}
+</style>
+<section class="band" id="forecast">
+  <div class="wrap">
+    <h2 data-uk="Прогноз до 2036 року: діапазон, а не одне число">Forecast to 2036: a range, not a single number</h2>
+    <p class="lede mut" data-uk="Модель — випадкове блукання з дрейфом для логарифма показника: середній річний темп за обраний період задає базовий сценарій, а розкид річних темпів — мінімальний і максимальний (межі розширюються як √років). Налаштування діють на всю сторінку нижче.">The model is a random walk with drift on the log of each indicator: the average annual growth over the chosen period sets the base scenario, and the spread of annual growth rates sets the minimum and maximum (bounds widen with √years). These settings apply to the whole page below.</p>
+    <div class="ctl">
+      <span class="lab" data-uk="Історія для темпів">Growth estimated from</span>
+      <div class="seg" id="basis" role="group" aria-label="Period for growth rates">
+        <button data-v="all" aria-pressed="true" data-uk="Весь період">Whole period</button><button data-v="pre" aria-pressed="false" data-uk="Довоєнний (до 2021)">Pre-war (to 2021)</button><button data-v="war" aria-pressed="false" data-uk="Воєнний (2022+)">Wartime (2022+)</button>
+      </div>
+      <span class="lab" data-uk="Ширина діапазону">Range width</span>
+      <div class="seg" id="zsel" role="group" aria-label="Interval width">
+        <button data-v="1" aria-pressed="false">68%</button><button data-v="1.2816" aria-pressed="true">80%</button><button data-v="1.96" aria-pressed="false">95%</button>
+      </div>
+    </div>
+    <div class="mult">
+      <div class="panel"><h3 style="color:var(--pri)" data-uk="Первинний ринок">New-build (primary market)</h3><div class="fig" id="fP" style="min-height:240px"></div></div>
+      <div class="panel"><h3 style="color:var(--sec)" data-uk="Вторинний ринок">Resale (secondary market)</h3><div class="fig" id="fS" style="min-height:240px"></div></div>
+      <div class="panel"><h3 style="color:var(--cob)" data-uk="Середня зарплата (номінальна)">Average wage (nominal)</h3><div class="fig" id="fW" style="min-height:240px"></div></div>
+    </div>
+    <div class="scroll" style="margin-top:18px"><table id="tFc" class="stack"></table></div>
+    <div class="two" style="margin-top:26px">
+      <div>
+        <h3 data-uk="Чи наздожене зарплата житло: «ножиці» до 2036">Will wages catch up with housing? The scissors to 2036</h3>
+        <div class="fig" id="fScis" style="min-height:300px"></div>
+      </div>
+      <div>
+        <p class="verdict" id="scisVerdict" style="margin-top:28px"></p>
+        <p class="small mut" data-uk="Індекс «ножиць» прогнозується напряму (ціна ÷ зарплата), тому інфляція на нього не впливає. Значення нижче 100 означає, що житло дешевше в зарплатах, ніж у 2016.">The scissors index is forecast directly (price ÷ wage), so inflation does not affect it. Below 100 means housing costs fewer wages than in 2016.</p>
+      </div>
+    </div>
+    <div style="margin-top:28px">
+      <h3 data-uk="Частка оренди в зарплаті у 2036 році">Rent as a share of wages in 2036</h3>
+      <p class="small mut" style="margin:6px 0" data-uk="Крапка — базовий сценарій, смуга — від мінімального до максимального, чорна риска — 2026 рік, пунктир — 30%. Шкала обрізана на 100%.">Dot: base scenario; band: minimum to maximum; black tick: 2026; dashed line: 30%. The scale is capped at 100%.</p>
+      <div class="rows" id="rowsF"></div>
+      <p class="small mut" id="ineqF"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.bsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin:14px 0}
+.bsum div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.bsum b{font:800 24px Manrope,sans-serif}
+.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}
+</style>
+<section class="band zone" id="backcast">
+  <div class="wrap">
+    <h2 data-uk="Back-cast: модель «передбачає» роки, які вже відомі">Back-cast: the model “predicts” years we already know</h2>
+    <p class="lede mut" data-uk="Модель навчається лише на роках до межі включно, тестові роки вона не бачить. Порівнюємо з фактом і з наївним прогнозом «нічого не зміниться»: якщо модель не краща за нього, довіряти їй на 2036 рано.">The model is trained only on years up to the cut-off; it never sees the test years. We compare it with the actual values and with a naive “nothing changes” forecast: if the model is not better than that, it is too early to trust it for 2036.</p>
+    <div class="ctl"><span class="lab" data-uk="Навчальні дані до">Training data up to</span><div class="seg" id="beSel" role="group" aria-label="End of training period"></div></div>
+    <div class="bsum" id="bsum"></div>
+    <div class="mult">
+      <div class="panel"><h3 style="color:var(--pri)" data-uk="Первинний ринок">New-build (primary market)</h3><div class="fig" id="bP" style="min-height:220px"></div></div>
+      <div class="panel"><h3 style="color:var(--sec)" data-uk="Вторинний ринок">Resale (secondary market)</h3><div class="fig" id="bS" style="min-height:220px"></div></div>
+      <div class="panel"><h3 style="color:var(--cob)" data-uk="Середня зарплата">Average wage</h3><div class="fig" id="bW" style="min-height:220px"></div></div>
+    </div>
+    <div class="scroll" style="margin-top:18px"><table id="tB" class="stack"></table></div>
+    <h3 style="margin-top:26px" data-uk="Регіональна доступність оренди: навчання 2017–2021, перевірка на 2025–2026">Regional rent affordability: trained on 2017–2021, tested on 2025–2026</h3>
+    <div class="bsum" id="bReg"></div>
+    <details><summary style="cursor:pointer;min-height:44px;padding:10px 0" data-uk="Прогноз і факт по кожній області">Forecast and actual for each oblast</summary><div class="scroll"><table id="tBR" class="stack"></table></div></details>
+  </div>
+</section>
+
+<style>
+.calc{display:grid;grid-template-columns:minmax(0,22em) minmax(0,1fr);gap:28px;align-items:start;margin-top:16px}
+@media(max-width:860px){.calc{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;gap:12px;background:var(--zone);border-radius:12px;padding:16px}
+.form label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.form input,.form select{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px;width:100%}
+.form .hint{font-size:13px}
+.form .seg{display:flex}.form .seg button{flex:1;padding:10px 6px;font-size:14px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px}
+.res div{border-top:3px solid var(--cob);padding-top:8px}
+.res b{display:block;font:800 clamp(28px,3.4vw,40px)/1.1 Manrope,sans-serif;letter-spacing:-.02em}
+.res span{font-size:14px;color:var(--mut)}
+</style>
+<section class="band" id="personal">
+  <div class="wrap">
+    <h2 data-uk="Мій калькулятор: оренда і роки накопичення на квартиру">My calculator: rent and years of saving for a flat</h2>
+    <p class="lede mut" data-uk="Ціни квартир у гривнях у даних немає (лише індекси), тому вартість квартири вводите ви; далі вона росте за прогнозом індексу, а зарплата — за прогнозом зарплат вашої області.">The data has no flat prices in hryvnias (only indices), so you enter the flat price; it then grows with the forecast price index, and your wage grows with the forecast for your oblast.</p>
+    <div class="calc">
+      <form class="form" id="pf">
+        <label><span data-uk="Область">Oblast</span><select id="pReg"></select></label>
+        <label><span data-uk="Зарплата на руки, грн/міс">Take-home wage, UAH/month</span><input id="pSal" type="number" min="0" step="500" inputmode="numeric"><span class="hint" id="pSalHint"></span></label>
+        <label><span data-uk="Оренда 1-кімнатної, грн/міс">Rent of a one-room flat, UAH/month</span><input id="pRent" type="number" min="0" step="250" inputmode="numeric"><span class="hint" id="pRentHint"></span></label>
+        <label><span data-uk="Вартість квартири зараз, грн">Flat price today, UAH</span><input id="pPrice" type="number" min="0" step="50000" value="1800000" inputmode="numeric"><span class="hint" data-uk="1 800 000 грн — приклад, введіть свою ціну">UAH 1,800,000 is an example; enter your own price</span></label>
+        <label><span data-uk="Вже накопичено, грн">Already saved, UAH</span><input id="pSav0" type="number" min="0" step="10000" value="0" inputmode="numeric"></label>
+        <label><span data-uk="Відкладаю від зарплати, %">Share of wage saved, %</span><input id="pShare" type="number" min="1" max="90" step="1" value="20" inputmode="numeric"></label>
+        <label><span data-uk="Дохідність заощаджень, % річних">Return on savings, % a year</span><input id="pYield" type="number" min="0" max="40" step="0.5" value="0" inputmode="decimal"></label>
+        <label><span data-uk="Ринок">Market</span><select id="pMkt"><option value="primary" data-uk="Первинний (новобудова)">New-build (primary)</option><option value="secondary" data-uk="Вторинний">Resale (secondary)</option></select></label>
+        <div class="seg" id="pScen" role="group" aria-label="Scenario"><button data-v="pes" aria-pressed="false" data-uk="Гірший">Worse</button><button data-v="base" aria-pressed="true" data-uk="Базовий">Base</button><button data-v="opt" aria-pressed="false" data-uk="Кращий">Better</button></div>
+        <button type="button" id="pReset" style="font:500 15px Inter;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer" data-uk="Скинути до середніх по області">Reset to oblast averages</button>
+      </form>
+      <div>
+        <div class="res" id="pRes"></div>
+        <div class="fig" id="pCh" style="min-height:430px;margin-top:16px"></div>
+        <p class="small mut" id="pNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.claims{display:grid;gap:12px;margin-top:16px}
+.claim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+@media(max-width:760px){.claim{grid-template-columns:minmax(0,1fr)}}
+.claim q{font-style:italic}
+.badge{display:inline-block;font:700 13px Inter;padding:4px 10px;border-radius:99px;margin-bottom:6px;color:#fff}
+.b-yes{background:var(--good)}.b-part{background:var(--mid)}.b-no{background:var(--bad)}
+</style>
+<section class="band zone" id="team">
+  <div class="wrap">
+    <h2 data-uk="Прогноз команди (MY_FORECAST.md) проти даних">Team forecast (MY_FORECAST.md) vs the data</h2>
+    <p class="lede mut" data-uk="Кожне припущення з початкового прогнозу перевірено розрахунками цієї сторінки. Вердикти оновлюються, якщо змінити налаштування моделі вище.">Each assumption of the initial forecast is checked against this page's calculations. Verdicts update if you change the model settings above.</p>
+    <div class="claims" id="claims"></div>
+  </div>
+</section>
+
+<section class="band" id="method">
+  <div class="wrap" style="max-width:860px">
+    <h2 data-uk="Методологія та обмеження">Methodology and limitations</h2>
+    <h3 style="margin-top:18px" data-uk="Дані">Data</h3>
+    <ul>
+      <li data-uk="Середня зарплата: ПФУ по Україні 01.2010–09.2026 (повний ряд); Держстат по областях до 10.2026 з пропуском 02.2022–12.2024. Це нарахована (брутто) зарплата.">Average wage: Pension Fund, Ukraine as a whole, 01.2010–09.2026 (complete series); State Statistics by oblast up to 10.2026 with a gap in 02.2022–12.2024. These are gross (pre-tax) wages.</li>
+      <li data-uk="Індекси цін на житло Держстату, 2016 Q1–2025 Q2, лише по Україні: регіонального порівняння цін купівлі немає.">State Statistics housing price indices, 2016 Q1–2025 Q2, Ukraine only: purchase prices cannot be compared by region.</li>
+      <li data-uk="Оренда 1-кімнатної квартири та ІСЦ (до грудня 2010 = 100): Держстат, 01.2017–10.2026.">Rent of a one-room flat and CPI (December 2010 = 100): State Statistics, 01.2017–10.2026.</li>
+    </ul>
+    <h3 data-uk="Розрахунки">Calculations</h3>
+    <ul>
+      <li data-uk="Квартальні ланцюгові індекси (до попереднього кварталу) перемножено в рівень, 2015 Q4 = 100; річне значення — середнє кварталів.">Quarterly chained indices (to the previous quarter) are multiplied into a level, 2015 Q4 = 100; the annual value is the mean of the quarters.</li>
+      <li data-uk="Неповний рік (житло 2025, зарплата й ІСЦ 2026) оцінено як рівень попереднього року × (середнє за наявні місяці / середнє за ті самі місяці попереднього року).">An incomplete year (housing 2025, wages and CPI 2026) is estimated as the previous year's level × (mean of available months / mean of the same months a year earlier).</li>
+      <li data-uk="Реальна зарплата = номінальна ÷ ІСЦ. Номінальні й реальні ряди не змішуються; «ножиці» (ціна ÷ зарплата) не залежать від інфляції.">Real wage = nominal ÷ CPI. Nominal and real series are never mixed; the scissors (price ÷ wage) do not depend on inflation.</li>
+      <li data-uk="Прогноз: g — середній логарифмічний річний темп за обраний період, σ — стандартне відхилення річних темпів. Рівень у році T+h: база = X·e<sup>gh</sup>, мін/макс = X·e<sup>gh ∓ zσ√h</sup>. Для часток оренди σ = √(σ²оренди + σ²зарплати).">Forecast: g is the mean log annual growth over the chosen period, σ the standard deviation of annual growth. Level in year T+h: base = X·e<sup>gh</sup>, min/max = X·e<sup>gh ∓ zσ√h</sup>. For rent shares σ = √(σ²rent + σ²wage).</li>
+      <li data-uk="Сценарії в особистому калькуляторі — сталі річні темпи g ∓ zσ/√10, щоб до 2036 року вони відповідали межам діапазону.">Scenarios in the personal calculator use constant annual rates g ∓ zσ/√10, so that by 2036 they match the range bounds.</li>
+      <li data-uk="Back-cast: параметри рахуються лише з навчальних років; MAPE — середня абсолютна відсоткова похибка.">Back-cast: parameters are computed from training years only; MAPE is the mean absolute percentage error.</li>
+    </ul>
+    <h3 data-uk="Обмеження">Limitations</h3>
+    <ul>
+      <li data-uk="Ряди короткі (житло — 10 років), а 2022–2026 — роки шоку: розкид оцінок великий, прогноз показує можливі тенденції, а не гарантоване майбутнє.">The series are short (housing: 10 years) and 2022–2026 are shock years: estimates vary widely, and the forecast shows possible tendencies, not a guaranteed future.</li>
+      <li data-uk="Середня зарплата ≠ медіанна: більшість людей отримує менше середньої, тож реальна частка оренди для типового працівника вища.">Average wage ≠ median wage: most people earn less than the average, so the real rent share for a typical worker is higher.</li>
+      <li data-uk="Дані з 2022 року не охоплюють окуповані території та зони бойових дій; склад вибірки змінився.">From 2022 the data excludes occupied territories and combat zones; the sample composition has changed.</li>
+    </ul>
+    <p class="small mut" data-uk="Дані для сторінки підготовлено скриптом prepare_data.py з трьох файлів проєкту; усі моделі, сценарії й перевірки рахуються прямо на сторінці.">The data for this page was prepared by the prepare_data.py script from the project's three files; all models, scenarios and checks are computed on the page itself.</p>
+  </div>
+</section>
+
+<script>
+{
+const D={"meta": {"wage_flags": {"2026": "оцінка за 9 міс."}, "cpi_flags": {"2026": "оцінка за 10 міс."}, "housing_last_quarter": "2025 Q2", "rent_last_month": "2026-10", "wage_last_month": "2026-10"}, "wage_pfu": {"2010": 1982.24, "2011": 2368.75, "2012": 2752.88, "2013": 2979.85, "2014": 3155.21, "2015": 3662.21, "2016": 4483.69, "2017": 6273.83, "2018": 7806.32, "2019": 9207.71, "2020": 10339.48, "2021": 12980.14, "2022": 13374.33, "2023": 14300.53, "2024": 17508.83, "2025": 20651.9, "2026": 25210.21}, "wage_ds": {"2010": 2246.75, "2011": 2639.17, "2012": 3031.92, "2013": 3273.83, "2014": 3470.08, "2015": 4207.33, "2016": 5187.33, "2017": 7105.42, "2018": 8867.33, "2019": 10503.75, "2020": 11596.58, "2021": 14017.83, "2025": 25957.75, "2026": 31929.98}, "cpi": {"2010": 96.367, "2011": 104.033, "2012": 104.625, "2013": 104.375, "2014": 116.975, "2015": 173.942, "2016": 198.142, "2017": 226.75, "2018": 251.583, "2019": 271.425, "2020": 278.842, "2021": 304.95, "2022": 366.5, "2023": 413.592, "2024": 440.483, "2025": 496.558, "2026": 538.162}, "housing": {"primary": {"2016": 99.704, "2017": 104.419, "2018": 110.077, "2019": 117.32, "2020": 125.389, "2021": 142.252, "2022": 162.94, "2023": 183.773, "2024": 212.552, "2025": 245.806}, "secondary": {"2016": 102.832, "2017": 107.441, "2018": 112.812, "2019": 125.307, "2020": 137.659, "2021": 159.253, "2022": 178.527, "2023": 206.431, "2024": 236.367, "2025": 263.94}, "primary_1r": {"2016": 97.875, "2017": 102.108, "2018": 108.311, "2019": 114.107, "2020": 123.041, "2021": 139.541, "2022": 159.227, "2023": 181.521, "2024": 208.327, "2025": 240.692}, "secondary_1r": {"2016": 107.891, "2017": 118.315, "2018": 125.095, "2019": 138.098, "2020": 154.486, "2021": 177.919, "2022": 198.81, "2023": 227.666, "2024": 258.982, "2025": 288.908}}, "housing_q": {"primary": {"2016 Q1": 101.0, "2016 Q2": 97.869, "2016 Q3": 97.869, "2016 Q4": 102.077, "2017 Q1": 103.2, "2017 Q2": 103.819, "2017 Q3": 104.131, "2017 Q4": 106.526, "2018 Q1": 108.656, "2018 Q2": 109.634, "2018 Q3": 110.073, "2018 Q4": 111.944, "2019 Q1": 114.519, "2019 Q2": 116.809, "2019 Q3": 117.16, "2019 Q4": 120.792, "2020 Q1": 122.483, "2020 Q2": 124.687, "2020 Q3": 126.184, "2020 Q4": 128.203, "2021 Q1": 134.484, "2021 Q2": 140.671, "2021 Q3": 144.187, "2021 Q4": 149.667, "2022 Q1": 157.0, "2022 Q2": 161.396, "2022 Q3": 164.624, "2022 Q4": 168.74, "2023 Q1": 172.452, "2023 Q2": 180.557, "2023 Q3": 188.682, "2023 Q4": 193.399, "2024 Q1": 203.456, "2024 Q2": 207.729, "2024 Q3": 215.207, "2024 Q4": 223.815, "2025 Q1": 233.439, "2025 Q2": 242.077}, "secondary": {"2016 Q1": 104.2, "2016 Q2": 99.407, "2016 Q3": 104.278, "2016 Q4": 103.444, "2017 Q1": 106.133, "2017 Q2": 106.558, "2017 Q3": 107.197, "2017 Q4": 109.877, "2018 Q1": 110.646, "2018 Q2": 109.429, "2018 Q3": 112.493, "2018 Q4": 118.68, "2019 Q1": 122.003, "2019 Q2": 124.199, "2019 Q3": 125.814, "2019 Q4": 129.211, "2020 Q1": 133.862, "2020 Q2": 135.87, "2020 Q3": 139.131, "2020 Q4": 141.775, "2021 Q1": 150.423, "2021 Q2": 155.838, "2021 Q3": 162.851, "2021 Q4": 167.899, "2022 Q1": 171.257, "2022 Q2": 173.141, "2022 Q3": 182.664, "2022 Q4": 187.048, "2023 Q1": 192.659, "2023 Q2": 200.173, "2023 Q3": 213.985, "2023 Q4": 218.906, "2024 Q1": 232.041, "2024 Q2": 231.345, "2024 Q3": 237.128, "2024 Q4": 244.953, "2025 Q1": 253.772, "2025 Q2": 263.669}, "primary_1r": {"2016 Q1": 101.0, "2016 Q2": 96.758, "2016 Q3": 94.049, "2016 Q4": 99.692, "2017 Q1": 100.29, "2017 Q2": 101.092, "2017 Q3": 101.395, "2017 Q4": 105.654, "2018 Q1": 107.556, "2018 Q2": 107.878, "2018 Q3": 108.202, "2018 Q4": 109.609, "2019 Q1": 112.13, "2019 Q2": 113.027, "2019 Q3": 113.592, "2019 Q4": 117.681, "2020 Q1": 119.682, "2020 Q2": 122.195, "2020 Q3": 124.15, "2020 Q4": 126.137, "2021 Q1": 132.57, "2021 Q2": 137.872, "2021 Q3": 141.457, "2021 Q4": 146.267, "2022 Q1": 154.019, "2022 Q2": 156.483, "2022 Q3": 160.239, "2022 Q4": 166.168, "2023 Q1": 171.983, "2023 Q2": 178.863, "2023 Q3": 185.302, "2023 Q4": 189.934, "2024 Q1": 199.811, "2024 Q2": 203.807, "2024 Q3": 210.737, "2024 Q4": 218.955, "2025 Q1": 228.589, "2025 Q2": 237.733}, "secondary_1r": {"2016 Q1": 107.4, "2016 Q2": 103.963, "2016 Q3": 108.849, "2016 Q4": 111.353, "2017 Q1": 116.03, "2017 Q2": 117.19, "2017 Q3": 118.479, "2017 Q4": 121.56, "2018 Q1": 122.897, "2018 Q2": 123.266, "2018 Q3": 124.252, "2018 Q4": 129.967, "2019 Q1": 132.307, "2019 Q2": 136.673, "2019 Q3": 138.996, "2019 Q4": 144.417, "2020 Q1": 150.049, "2020 Q2": 153.801, "2020 Q3": 155.492, "2020 Q4": 158.602, "2021 Q1": 168.436, "2021 Q2": 173.489, "2021 Q3": 182.683, "2021 Q4": 187.068, "2022 Q1": 189.874, "2022 Q2": 191.583, "2022 Q3": 205.76, "2022 Q4": 208.023, "2023 Q1": 212.184, "2023 Q2": 223.429, "2023 Q3": 234.824, "2023 Q4": 240.225, "2024 Q1": 254.879, "2024 Q2": 253.86, "2024 Q3": 259.444, "2024 Q4": 267.747, "2025 Q1": 277.653, "2025 Q2": 289.87}}, "wage_reg": {"Київ": {"2010": 3443.08, "2011": 4016.42, "2012": 4610.58, "2013": 5023.83, "2014": 5401.25, "2015": 6706.92, "2016": 8585.58, "2017": 11134.25, "2018": 13547.58, "2019": 15783.17, "2020": 17089.58, "2021": 20557.42, "2025": 39757.58, "2026": 49162.9}, "Вінницька": {"2010": 1787.5, "2011": 2085.67, "2012": 2445.08, "2013": 2656.33, "2014": 2820.83, "2015": 3406.92, "2016": 4196.42, "2017": 6114.08, "2018": 7800.25, "2019": 9302.08, "2020": 10300.67, "2021": 12489.08, "2025": 22054.83, "2026": 27607.18}, "Волинська": {"2010": 1697.33, "2011": 2000.25, "2012": 2346.83, "2013": 2583.5, "2014": 2729.08, "2015": 3300.08, "2016": 4052.17, "2017": 5842.75, "2018": 7336.83, "2019": 8679.58, "2020": 9268.33, "2021": 11454.75, "2025": 21485.33, "2026": 27050.13}, "Дніпропетровська": {"2010": 2368.75, "2011": 2791.0, "2012": 3141.08, "2013": 3336.67, "2014": 3649.83, "2015": 4389.58, "2016": 5084.5, "2017": 6939.17, "2018": 8865.17, "2019": 10758.75, "2020": 11686.0, "2021": 13679.58, "2025": 26827.67, "2026": 30929.37}, "Донецька": {"2010": 2556.92, "2011": 3084.92, "2012": 3511.25, "2013": 3762.17, "2014": 3759.5, "2015": 5065.67, "2016": 6038.08, "2017": 7796.92, "2018": 9690.5, "2019": 11723.5, "2020": 12652.75, "2021": 14860.17, "2025": 23760.75, "2026": 29996.99}, "Житомирська": {"2010": 1793.0, "2011": 2076.0, "2012": 2372.42, "2013": 2570.83, "2014": 2768.33, "2015": 3267.5, "2016": 4020.17, "2017": 5834.83, "2018": 7375.25, "2019": 8534.92, "2020": 9571.58, "2021": 11633.33, "2025": 21068.25, "2026": 25642.84}, "Закарпатська": {"2010": 1853.92, "2011": 2076.08, "2012": 2363.25, "2013": 2559.25, "2014": 2758.42, "2015": 3390.08, "2016": 4314.42, "2017": 6360.0, "2018": 8078.67, "2019": 9215.42, "2020": 10186.25, "2021": 12245.92, "2025": 22161.17, "2026": 28307.86}, "Запорізька": {"2010": 2193.58, "2011": 2614.42, "2012": 2932.25, "2013": 3148.08, "2014": 3444.5, "2015": 4201.5, "2016": 5098.0, "2017": 6862.67, "2018": 8729.25, "2019": 10484.0, "2020": 11564.92, "2021": 13788.42, "2025": 24628.58, "2026": 28143.49}, "Івано-Франківська": {"2010": 1935.25, "2011": 2221.25, "2012": 2544.0, "2013": 2689.75, "2014": 2881.25, "2015": 3418.25, "2016": 4215.5, "2017": 6076.17, "2018": 7553.42, "2019": 8824.08, "2020": 9984.67, "2021": 11990.92, "2025": 20272.17, "2026": 25168.5}, "Київська": {"2010": 2288.0, "2011": 2767.83, "2012": 3168.83, "2013": 3369.25, "2014": 3504.33, "2015": 4178.25, "2016": 5253.42, "2017": 7186.58, "2018": 9093.33, "2019": 11010.08, "2020": 11886.92, "2021": 14286.08, "2025": 25893.67, "2026": 32594.66}, "Кіровоградська": {"2010": 1821.75, "2011": 2114.92, "2012": 2431.67, "2013": 2613.25, "2014": 2795.33, "2015": 3288.58, "2016": 3979.08, "2017": 5789.25, "2018": 7189.33, "2019": 8361.33, "2020": 9611.17, "2021": 11178.17, "2025": 18752.25, "2026": 22754.08}, "Луганська": {"2010": 2275.5, "2011": 2746.25, "2012": 3096.75, "2013": 3342.08, "2014": 3283.83, "2015": 3487.5, "2016": 4616.58, "2017": 5900.67, "2018": 7368.83, "2019": 8739.67, "2020": 10188.33, "2021": 12185.33, "2025": 31744.42, "2026": 35058.97}, "Львівська": {"2010": 1950.67, "2011": 2245.92, "2012": 2580.08, "2013": 2790.92, "2014": 2964.42, "2015": 3657.08, "2016": 4574.25, "2017": 6392.17, "2018": 8002.5, "2019": 9275.67, "2020": 10306.83, "2021": 12529.25, "2025": 23508.08, "2026": 30320.79}, "Миколаївська": {"2010": 2133.08, "2011": 2452.67, "2012": 2833.17, "2013": 3105.83, "2014": 3355.17, "2015": 4003.67, "2016": 4892.5, "2017": 6711.0, "2018": 8166.17, "2019": 9981.25, "2020": 11425.75, "2021": 13811.5, "2025": 23326.0, "2026": 28620.71}, "Одеська": {"2010": 2057.83, "2011": 2393.92, "2012": 2709.83, "2013": 2959.75, "2014": 3140.25, "2015": 3910.33, "2016": 4825.42, "2017": 6540.58, "2018": 8012.83, "2019": 9251.67, "2020": 10341.33, "2021": 12325.92, "2025": 21074.92, "2026": 25439.65}, "Полтавська": {"2010": 2111.75, "2011": 2480.25, "2012": 2854.67, "2013": 2992.5, "2014": 3184.08, "2015": 3795.5, "2016": 4625.83, "2017": 6547.0, "2018": 8378.08, "2019": 9851.75, "2020": 10823.5, "2021": 12989.75, "2025": 22471.5, "2026": 26514.02}, "Рівненська": {"2010": 1966.0, "2011": 2215.25, "2012": 2582.83, "2013": 2846.83, "2014": 3034.67, "2015": 3595.33, "2016": 4367.25, "2017": 6013.08, "2018": 7470.17, "2019": 8974.08, "2020": 10259.92, "2021": 12766.58, "2025": 22427.33, "2026": 27595.48}, "Сумська": {"2010": 1872.0, "2011": 2178.58, "2012": 2503.83, "2013": 2706.42, "2014": 2882.08, "2015": 3454.5, "2016": 4137.0, "2017": 5948.42, "2018": 7326.5, "2019": 8588.33, "2020": 9789.33, "2021": 11850.67, "2025": 21213.5, "2026": 26141.83}, "Тернопільська": {"2010": 1669.0, "2011": 1876.83, "2012": 2191.25, "2013": 2366.5, "2014": 2533.58, "2015": 3011.0, "2016": 3730.83, "2017": 5551.58, "2018": 6970.58, "2019": 8279.58, "2020": 9384.42, "2021": 11591.0, "2025": 19793.5, "2026": 24056.97}, "Харківська": {"2010": 2062.17, "2011": 2409.33, "2012": 2759.25, "2013": 2980.08, "2014": 3150.83, "2015": 3710.0, "2016": 4494.33, "2017": 6244.0, "2018": 7657.67, "2019": 9086.83, "2020": 9975.17, "2021": 12053.42, "2025": 21603.67, "2026": 26183.61}, "Херсонська": {"2010": 1736.67, "2011": 1975.0, "2012": 2274.5, "2013": 2474.25, "2014": 2625.75, "2015": 3143.75, "2016": 4025.58, "2017": 5837.83, "2018": 7060.33, "2019": 8192.08, "2020": 9359.33, "2021": 11398.83, "2025": 21922.33, "2026": 27870.27}, "Хмельницька": {"2010": 1791.83, "2011": 2079.5, "2012": 2428.92, "2013": 2645.08, "2014": 2887.58, "2015": 3379.83, "2016": 4060.17, "2017": 5936.5, "2018": 7347.33, "2019": 8678.33, "2020": 9878.17, "2021": 12322.83, "2025": 21381.0, "2026": 25844.78}, "Черкаська": {"2010": 1844.67, "2011": 2158.0, "2012": 2511.67, "2013": 2688.83, "2014": 2837.25, "2015": 3371.0, "2016": 4180.25, "2017": 6039.08, "2018": 7476.42, "2019": 8843.75, "2020": 9801.83, "2021": 11954.25, "2025": 21086.58, "2026": 26011.76}, "Чернівецька": {"2010": 1777.58, "2011": 1989.25, "2012": 2332.08, "2013": 2486.83, "2014": 2591.58, "2015": 3058.33, "2016": 3846.0, "2017": 5620.5, "2018": 6990.5, "2019": 8073.67, "2020": 9156.0, "2021": 11190.83, "2025": 18608.42, "2026": 23132.67}, "Чернігівська": {"2010": 1714.58, "2011": 1974.33, "2012": 2311.25, "2013": 2509.5, "2014": 2698.83, "2015": 3304.0, "2016": 4008.33, "2017": 5635.92, "2018": 6994.83, "2019": 8211.67, "2020": 9336.0, "2021": 11364.42, "2025": 19561.08, "2026": 24200.33}}, "wage_reg_latest": {"Київ": 50229.0, "Вінницька": 28439.0, "Волинська": 28531.0, "Дніпропетровська": 31620.0, "Донецька": 33346.0, "Житомирська": 26834.0, "Закарпатська": 30168.0, "Запорізька": 30264.0, "Івано-Франківська": 27024.0, "Київська": 34049.0, "Кіровоградська": 24125.0, "Луганська": 38665.0, "Львівська": 32990.0, "Миколаївська": 31522.0, "Одеська": 26403.0, "Полтавська": 27936.0, "Рівненська": 30559.0, "Сумська": 27136.0, "Тернопільська": 25410.0, "Харківська": 27389.0, "Херсонська": 29496.0, "Хмельницька": 27974.0, "Черкаська": 27763.0, "Чернівецька": 24807.0, "Чернігівська": 25425.0, "Україна": 33502.0}, "rent_reg": {"Україна": {"2017": 2797.27, "2018": 3159.12, "2019": 3496.8, "2020": 3838.24, "2021": 4145.6, "2022": 5087.87, "2023": 6276.53, "2024": 6982.36, "2025": 7628.51, "2026": 8651.84}, "Вінницька": {"2017": 3543.47, "2018": 3317.94, "2019": 3446.07, "2020": 3668.81, "2021": 3665.96, "2022": 4475.85, "2023": 5499.36, "2024": 7000.51, "2025": 8399.36, "2026": 9516.2}, "Волинська": {"2017": 2292.17, "2018": 2523.77, "2019": 2667.29, "2020": 2970.41, "2021": 3215.67, "2022": 4706.77, "2023": 5681.02, "2024": 7784.51, "2025": 8831.54, "2026": 10824.23}, "Дніпропетровська": {"2017": 2188.77, "2018": 2356.1, "2019": 2522.51, "2020": 2825.56, "2021": 3430.73, "2022": 5301.4, "2023": 6160.81, "2024": 6295.94, "2025": 6579.9, "2026": 6881.57}, "Донецька": {"2017": 1622.91, "2018": 1951.08, "2019": 2305.22, "2020": 2666.04, "2021": 2861.03, "2022": 3128.34}, "Житомирська": {"2017": 2443.41, "2018": 2667.94, "2019": 3140.09, "2020": 3540.77, "2021": 4012.05, "2022": 4197.04, "2023": 5490.78, "2024": 6616.22, "2025": 7823.14, "2026": 8958.37}, "Закарпатська": {"2017": 2654.41, "2018": 3038.74, "2019": 3747.8, "2020": 3923.41, "2021": 4269.71, "2022": 5957.53, "2023": 12909.85, "2024": 11806.02, "2025": 12337.4, "2026": 14718.09}, "Запорізька": {"2017": 1759.91, "2018": 2117.84, "2019": 2424.96, "2020": 2643.44, "2021": 2826.13, "2022": 3215.02, "2023": 3130.44, "2024": 3667.87, "2025": 3749.3, "2026": 5270.31}, "Івано-Франківська": {"2017": 1821.37, "2018": 1902.25, "2019": 2133.27, "2020": 2389.73, "2021": 2500.74, "2022": 3903.22, "2023": 5494.49, "2024": 7474.22, "2025": 8717.0, "2026": 9800.51}, "Київська": {"2017": 2375.74, "2018": 2760.19, "2019": 3159.56, "2020": 3661.76, "2021": 3792.24, "2022": 3866.33, "2023": 4381.09, "2024": 5127.15, "2025": 6266.16, "2026": 6896.75}, "Кіровоградська": {"2017": 1676.54, "2018": 2379.44, "2019": 2647.48, "2020": 2728.39, "2021": 2745.57, "2022": 4265.1, "2023": 4717.79, "2024": 5611.1, "2025": 6256.53, "2026": 7333.1}, "Луганська": {"2017": 1376.45, "2018": 1648.67, "2019": 1898.95, "2020": 2099.43, "2021": 2216.11, "2022": 2426.55}, "Львівська": {"2017": 4167.95, "2018": 4397.42, "2019": 4512.69, "2020": 4753.91, "2021": 5000.75, "2022": 7423.02, "2023": 11656.78, "2024": 11223.75, "2025": 11179.24, "2026": 13582.76}, "Миколаївська": {"2017": 1574.6, "2018": 2119.26, "2019": 2659.77, "2020": 2824.43, "2021": 3170.14, "2022": 3332.94, "2023": 3472.18, "2024": 3556.98, "2025": 3959.45, "2026": 4441.71}, "Одеська": {"2017": 4636.61, "2018": 5314.23, "2019": 5431.6, "2020": 5168.12, "2021": 5350.38, "2022": 4993.48, "2023": 4707.57, "2024": 4823.99, "2025": 4818.17, "2026": 5314.61}, "Полтавська": {"2017": 2287.13, "2018": 2587.86, "2019": 3044.41, "2020": 3561.84, "2021": 3996.3, "2022": 4980.69, "2023": 5887.42, "2024": 6425.58, "2025": 7485.36, "2026": 7818.91}, "Рівненська": {"2017": 3232.07, "2018": 3334.39, "2019": 3423.71, "2020": 3555.07, "2021": 3911.03, "2022": 5066.33, "2023": 6047.74, "2024": 9814.22, "2025": 10281.84, "2026": 10954.16}, "Сумська": {"2017": 1625.11, "2018": 1990.12, "2019": 2051.08, "2020": 2152.32, "2021": 2364.34, "2022": 2473.19, "2023": 2847.93, "2024": 3510.75, "2025": 5057.38, "2026": 6033.34}, "Тернопільська": {"2017": 1936.67, "2018": 2396.81, "2019": 2498.48, "2020": 2854.92, "2021": 2953.13, "2022": 3730.86, "2023": 4763.68, "2024": 6500.94, "2025": 7943.64, "2026": 9117.2}, "Харківська": {"2017": 3216.9, "2018": 3357.07, "2019": 3709.19, "2020": 4677.2, "2021": 4956.84, "2022": 4517.22, "2023": 3595.55, "2024": 3832.53, "2025": 3942.49, "2026": 5046.32}, "Херсонська": {"2017": 1937.01, "2018": 2075.79, "2019": 2465.94, "2020": 2555.63, "2021": 2716.82, "2022": 2895.68, "2023": 2950.63, "2024": 2863.36, "2025": 3201.02, "2026": 3307.94}, "Хмельницька": {"2017": 2328.89, "2018": 2939.49, "2019": 3124.57, "2020": 3731.3, "2021": 4012.5, "2022": 5820.41, "2023": 7327.14, "2024": 8347.02, "2025": 9836.15, "2026": 11006.3}, "Черкаська": {"2017": 2397.07, "2018": 2699.38, "2019": 3216.44, "2020": 3368.64, "2021": 3740.35, "2022": 5051.03, "2023": 6640.62, "2024": 8172.71, "2025": 8806.86, "2026": 9196.48}, "Чернівецька": {"2017": 3047.3, "2018": 3190.2, "2019": 3453.01, "2020": 3711.37, "2021": 3893.48, "2022": 6537.97, "2023": 7129.93, "2024": 8281.0, "2025": 9018.81, "2026": 10491.19}, "Чернігівська": {"2017": 2067.39, "2018": 2096.23, "2019": 2255.92, "2020": 3253.14, "2021": 3359.59, "2022": 3736.43, "2023": 3761.21, "2024": 4091.35, "2025": 5433.53, "2026": 5867.86}, "Київ": {"2017": 5055.2, "2018": 5913.54, "2019": 6957.73, "2020": 7476.2, "2021": 8013.55, "2022": 7809.2, "2023": 7998.79, "2024": 9221.53, "2025": 9912.53, "2026": 10462.19}}, "rent_latest": {"Україна": {"value": 9579.78, "month": "2026-10"}, "Вінницька": {"value": 11301.04, "month": "2026-10"}, "Волинська": {"value": 12015.19, "month": "2026-10"}, "Дніпропетровська": {"value": 7058.36, "month": "2026-10"}, "Донецька": {"value": 3136.99, "month": "2022-03"}, "Житомирська": {"value": 9480.74, "month": "2026-10"}, "Закарпатська": {"value": 16092.5, "month": "2026-10"}, "Запорізька": {"value": 5991.49, "month": "2026-10"}, "Івано-Франківська": {"value": 11039.91, "month": "2026-10"}, "Київська": {"value": 7191.35, "month": "2026-10"}, "Кіровоградська": {"value": 7780.62, "month": "2026-10"}, "Луганська": {"value": 2426.55, "month": "2022-02"}, "Львівська": {"value": 16192.59, "month": "2026-10"}, "Миколаївська": {"value": 4864.85, "month": "2026-10"}, "Одеська": {"value": 5616.89, "month": "2026-10"}, "Полтавська": {"value": 7779.1, "month": "2026-10"}, "Рівненська": {"value": 11227.28, "month": "2026-10"}, "Сумська": {"value": 6170.45, "month": "2026-10"}, "Тернопільська": {"value": 10269.26, "month": "2026-10"}, "Харківська": {"value": 6685.44, "month": "2026-10"}, "Херсонська": {"value": 3337.21, "month": "2026-10"}, "Хмельницька": {"value": 13193.16, "month": "2026-10"}, "Черкаська": {"value": 9840.91, "month": "2026-10"}, "Чернівецька": {"value": 13166.15, "month": "2026-10"}, "Чернігівська": {"value": 5880.68, "month": "2026-10"}, "Київ": {"value": 10808.84, "month": "2026-10"}}, "ratio_hist": {"Україна": {"2017": 0.3937, "2018": 0.3563, "2019": 0.3329, "2020": 0.331, "2021": 0.2957, "2025": 0.2939, "2026": 0.2751}, "Вінницька": {"2017": 0.5796, "2018": 0.4254, "2019": 0.3705, "2020": 0.3562, "2021": 0.2935, "2025": 0.3808, "2026": 0.3498}, "Волинська": {"2017": 0.3923, "2018": 0.344, "2019": 0.3073, "2020": 0.3205, "2021": 0.2807, "2025": 0.411, "2026": 0.4053}, "Дніпропетровська": {"2017": 0.3154, "2018": 0.2658, "2019": 0.2345, "2020": 0.2418, "2021": 0.2508, "2025": 0.2453, "2026": 0.2269}, "Донецька": {"2017": 0.2081, "2018": 0.2013, "2019": 0.1966, "2020": 0.2107, "2021": 0.1925}, "Житомирська": {"2017": 0.4188, "2018": 0.3617, "2019": 0.3679, "2020": 0.3699, "2021": 0.3449, "2025": 0.3713, "2026": 0.3526}, "Закарпатська": {"2017": 0.4174, "2018": 0.3761, "2019": 0.4067, "2020": 0.3852, "2021": 0.3487, "2025": 0.5567, "2026": 0.5278}, "Запорізька": {"2017": 0.2564, "2018": 0.2426, "2019": 0.2313, "2020": 0.2286, "2021": 0.205, "2025": 0.1522, "2026": 0.1898}, "Івано-Франківська": {"2017": 0.2998, "2018": 0.2518, "2019": 0.2418, "2020": 0.2393, "2021": 0.2086, "2025": 0.43, "2026": 0.3912}, "Київська": {"2017": 0.3306, "2018": 0.3035, "2019": 0.287, "2020": 0.308, "2021": 0.2655, "2025": 0.242, "2026": 0.2152}, "Кіровоградська": {"2017": 0.2896, "2018": 0.331, "2019": 0.3166, "2020": 0.2839, "2021": 0.2456, "2025": 0.3336, "2026": 0.3249}, "Луганська": {"2017": 0.2333, "2018": 0.2237, "2019": 0.2173, "2020": 0.2061, "2021": 0.1819}, "Львівська": {"2017": 0.652, "2018": 0.5495, "2019": 0.4865, "2020": 0.4612, "2021": 0.3991, "2025": 0.4755, "2026": 0.4499}, "Миколаївська": {"2017": 0.2346, "2018": 0.2595, "2019": 0.2665, "2020": 0.2472, "2021": 0.2295, "2025": 0.1697, "2026": 0.1592}, "Одеська": {"2017": 0.7089, "2018": 0.6632, "2019": 0.5871, "2020": 0.4998, "2021": 0.4341, "2025": 0.2286, "2026": 0.2144}, "Полтавська": {"2017": 0.3493, "2018": 0.3089, "2019": 0.309, "2020": 0.3291, "2021": 0.3077, "2025": 0.3331, "2026": 0.2987}, "Рівненська": {"2017": 0.5375, "2018": 0.4464, "2019": 0.3815, "2020": 0.3465, "2021": 0.3063, "2025": 0.4585, "2026": 0.4089}, "Сумська": {"2017": 0.2732, "2018": 0.2716, "2019": 0.2388, "2020": 0.2199, "2021": 0.1995, "2025": 0.2384, "2026": 0.2341}, "Тернопільська": {"2017": 0.3489, "2018": 0.3438, "2019": 0.3018, "2020": 0.3042, "2021": 0.2548, "2025": 0.4013, "2026": 0.3825}, "Харківська": {"2017": 0.5152, "2018": 0.4384, "2019": 0.4082, "2020": 0.4689, "2021": 0.4112, "2025": 0.1825, "2026": 0.1977}, "Херсонська": {"2017": 0.3318, "2018": 0.294, "2019": 0.301, "2020": 0.2731, "2021": 0.2383, "2025": 0.146, "2026": 0.1237}, "Хмельницька": {"2017": 0.3923, "2018": 0.4001, "2019": 0.36, "2020": 0.3777, "2021": 0.3256, "2025": 0.46, "2026": 0.4325}, "Черкаська": {"2017": 0.3969, "2018": 0.3611, "2019": 0.3637, "2020": 0.3437, "2021": 0.3129, "2025": 0.4177, "2026": 0.3614}, "Чернівецька": {"2017": 0.5422, "2018": 0.4564, "2019": 0.4277, "2020": 0.4053, "2021": 0.3479, "2025": 0.4847, "2026": 0.4588}, "Чернігівська": {"2017": 0.3668, "2018": 0.2997, "2019": 0.2747, "2020": 0.3485, "2021": 0.2956, "2025": 0.2778, "2026": 0.2452}, "Київ": {"2017": 0.454, "2018": 0.4365, "2019": 0.4408, "2020": 0.4375, "2021": 0.3898, "2025": 0.2493, "2026": 0.2169}}};
+const S={lang:'en',basis:'all',z:1.2816,real:false,yr:2026,cmp:2021,be:2021,scen:'base'};
+try{const l=localStorage.getItem('hac-lang');if(l==='uk'||l==='en')S.lang=l}catch(e){}
+const L=(en,uk)=>S.lang==='uk'?uk:en;
+const ln=Math.log,ex=Math.exp,sq=Math.sqrt;
+const yrs=o=>Object.keys(o).map(Number).sort((a,b)=>a-b);
+const fmt=(v,d=0)=>v.toLocaleString(S.lang==='uk'?'uk-UA':'en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const pc=(v,d=1)=>fmt(v*100,d)+'%';
+const sg=(v,d=1)=>(v>=0?'+':'−')+fmt(Math.abs(v)*100,d)+'%';
+const money=v=>S.lang==='uk'?fmt(v)+' ₴':'₴'+fmt(v);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const REN={'Україна':'Ukraine','Вінницька':'Vinnytsia','Волинська':'Volyn','Дніпропетровська':'Dnipropetrovsk','Донецька':'Donetsk','Житомирська':'Zhytomyr','Закарпатська':'Zakarpattia','Запорізька':'Zaporizhzhia','Івано-Франківська':'Ivano-Frankivsk','Київська':'Kyiv oblast','Кіровоградська':'Kirovohrad','Луганська':'Luhansk','Львівська':'Lviv','Миколаївська':'Mykolaiv','Одеська':'Odesa','Полтавська':'Poltava','Рівненська':'Rivne','Сумська':'Sumy','Тернопільська':'Ternopil','Харківська':'Kharkiv','Херсонська':'Kherson','Хмельницька':'Khmelnytskyi','Черкаська':'Cherkasy','Чернівецька':'Chernivtsi','Чернігівська':'Chernihiv','Київ':'Kyiv city'};
+const RN=r=>S.lang==='uk'?(r==='Київ'?'м. Київ':r):(REN[r]||r);
+const BAS={all:[-1e9,1e9],pre:[-1e9,2021],war:[2021,1e9]};
+const BNAME=()=>({all:L('whole period','весь період'),pre:L('pre-war period','довоєнний період'),war:L('wartime period','воєнний період')});
+const H=D.housing,WG=D.wage_pfu,CPI=D.cpi;
+const WEST=['Львівська','Закарпатська','Івано-Франківська','Тернопільська','Чернівецька','Волинська','Рівненська','Хмельницька'];
+const WREG=Object.assign({},D.wage_reg,{'Україна':D.wage_ds});
+const sdev=a=>{if(a.length<2)return 0;const m=a.reduce((s,v)=>s+v,0)/a.length;return sq(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1))};
+function stat(s,rng,cap=1e9){
+  const ys=yrs(s).filter(y=>y>=rng[0]&&y<=rng[1]&&y<=cap);const f=ys[0],l=ys[ys.length-1];
+  const gs=[];for(let i=1;i<ys.length;i++)if(ys[i]-ys[i-1]===1)gs.push(ln(s[ys[i]]/s[ys[i-1]]));
+  let sd=sdev(gs);if(gs.length<3&&rng!==BAS.all)sd=stat(s,BAS.all,cap).sd;
+  return {mu:ln(s[l]/s[f])/(l-f),sd,f,l};
+}
+const norm=(s,b=2016)=>Object.fromEntries(yrs(s).map(y=>[y,s[y]/s[b]*100]));
+const real=s=>Object.fromEntries(yrs(s).filter(y=>CPI[y]).map(y=>[y,s[y]/CPI[y]*CPI[2016]]));
+const ratio=(a,b)=>Object.fromEntries(yrs(a).filter(y=>b[y]).map(y=>[y,a[y]/b[y]*100]));
+const sub=(s,a,b)=>Object.fromEntries(yrs(s).filter(y=>y>=a&&y<=b).map(y=>[y,s[y]]));
+function fan(s,st,z,to=2036){const T=yrs(s).filter(y=>y<=st.l).pop(),x=s[T],o=[];for(let y=T;y<=to;y++){const h=y-T;o.push([y,x*ex(st.mu*h),x*ex(st.mu*h-z*st.sd*sq(h)),x*ex(st.mu*h+z*st.sd*sq(h))])}return o}
+const pts=s=>yrs(s).map(y=>[y,s[y]]);
+const growth=(s,a,b)=>s[b]/s[a]-1;
+const cagr=(s,a,b)=>(s[b]/s[a])**(1/(b-a))-1;
+const $=id=>document.getElementById(id);
+
+/* ---------- language ---------- */
+function applyStatic(){
+  document.documentElement.lang=S.lang==='uk'?'uk':'en';
+  document.title=L('Housing affordability calculator','Калькулятор доступності житла');
+  document.querySelectorAll('[data-uk]').forEach(el=>{if(el.dataset.en==null)el.dataset.en=el.innerHTML;el.innerHTML=S.lang==='uk'?el.dataset.uk:el.dataset.en});
+  $('lgEn').setAttribute('aria-pressed',S.lang==='en');$('lgUk').setAttribute('aria-pressed',S.lang==='uk');
+}
+function setLang(l){S.lang=l;try{localStorage.setItem('hac-lang',l)}catch(e){}applyStatic();renderAll()}
+$('lgEn').addEventListener('click',()=>setLang('en'));$('lgUk').addEventListener('click',()=>setLang('uk'));
+
+/* ---------- chart ---------- */
+const draws=[];
+function ticks(a,b,n){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),e=r/p,m=e>=7.5?10:e>=3.5?5:e>=1.5?2:1,s=m*p,o=[];for(let v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(8));return o}
+function chart(el,get){
+  const tip=document.createElement('div');tip.className='tip';
+  const d=()=>{
+    const c=get(),W=el.clientWidth,Hh=el.clientHeight;if(!W)return;
+    const nar=W<520,m={l:48,r:c.noLab?14:(nar?72:122),t:14,b:28};
+    const ys=[],xs=[];c.series.forEach(s=>{s.pts.forEach(p=>{xs.push(p[0]);ys.push(p[1])});(s.band||[]).forEach(p=>{xs.push(p[0]);ys.push(p[2],p[3])})});(c.hl||[]).forEach(h=>ys.push(h.v));
+    const x0=c.x0??Math.min(...xs),x1=c.x1??Math.max(...xs);let y0=Math.min(...ys),y1=Math.max(...ys);const pd=(y1-y0||1)*.07;y0=c.y0??Math.max(0,y0-pd);y1+=pd;
+    const yf=c.yf||(v=>fmt(v));m.l=Math.max(40,12+7.6*Math.max(...ticks(y0,y1,nar?4:5).map(v=>yf(v).length)));
+    const X=x=>m.l+(x-x0)/(x1-x0||1)*(W-m.l-m.r),Y=y=>Hh-m.b-(y-y0)/(y1-y0)*(Hh-m.t-m.b);
+    let g='';
+    if(c.fc!=null&&c.fc<x1)g+=`<rect x="${X(c.fc)}" y="${m.t}" width="${X(x1)-X(c.fc)}" height="${Hh-m.t-m.b}" style="fill:var(--zone)"/><text x="${X(c.fc)+6}" y="${m.t+14}">${esc(c.fcl||L('forecast','прогноз'))}</text>`;
+    ticks(y0,y1,nar?4:5).forEach(v=>{g+=`<line class="gl" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${yf(v)}</text>`});
+    const span=x1-x0,st=span>14?(nar?5:2):span>7?(nar?2:1):1;for(let x=Math.ceil(x0);x<=x1;x++)if((x-Math.ceil(x0))%st===0)g+=`<text x="${X(x)}" y="${Hh-8}" text-anchor="middle">${x}</text>`;
+    (c.hl||[]).forEach(h=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(h.v)}" y2="${Y(h.v)}" style="stroke:var(--mut)" stroke-dasharray="4 4"/><text x="${m.l+4}" y="${Y(h.v)-5}">${esc(h.t)}</text>`});
+    if(c.war&&c.war>x0&&c.war<x1)g+=`<line x1="${X(c.war)}" x2="${X(c.war)}" y1="${m.t}" y2="${Hh-m.b}" style="stroke:var(--bad)" stroke-dasharray="3 3"/><text x="${X(c.war)+4}" y="${Hh-m.b-6}">${L('war','війна')}</text>`;
+    c.series.forEach(s=>{if(s.band&&s.band.length>1)g+=`<path d="M${s.band.map(p=>X(p[0])+','+Y(p[3])).join('L')}L${s.band.slice().reverse().map(p=>X(p[0])+','+Y(p[2])).join('L')}Z" style="fill:${s.color}" fill-opacity=".16"/>`});
+    const labs=[];
+    c.series.forEach(s=>{if(s.pts.length<1)return;if(s.pts.length>1)g+=`<path d="M${s.pts.map(p=>X(p[0])+','+Y(p[1])).join('L')}" style="fill:none;stroke:${s.color}" stroke-width="${s.w||2.5}" ${s.dash?'stroke-dasharray="6 5"':''} stroke-linejoin="round"/>`;
+      const Lp=s.pts[s.pts.length-1];if(s.dot!==false)g+=`<circle cx="${X(Lp[0])}" cy="${Y(Lp[1])}" r="4" style="fill:${s.color}"/>`;if(s.name&&!c.noLab&&!s.nl)labs.push({y:Y(Lp[1]),x:X(Lp[0]),t:s.name+(s.lv===false?'':' '+yf(Lp[1])),c:s.color})});
+    labs.sort((a,b)=>a.y-b.y);for(let i=1;i<labs.length;i++)if(labs[i].y-labs[i-1].y<16)labs[i].y=labs[i-1].y+16;
+    labs.forEach(l=>{g+=`<text x="${l.x+8}" y="${l.y+4}" style="fill:${l.c};font-weight:600">${esc(nar?l.t.split(' ')[0]:l.t)}</text>`});
+    el.innerHTML=`<svg width="${W}" height="${Hh}" role="img" aria-label="${esc(c.aria||'chart')}">${g}<line id="gd" style="stroke:var(--mut);display:none" y1="${m.t}" y2="${Hh-m.b}"/></svg>`;el.appendChild(tip);
+    el._c={c,X,Y,x0,x1,m,W,yf};
+  };
+  el.addEventListener('pointermove',e=>{const k=el._c;if(!k)return;const r=el.getBoundingClientRect(),px=e.clientX-r.left;if(px<k.m.l||px>k.W-k.m.r){tip.style.display='none';return}
+    const x=Math.round(k.x0+(px-k.m.l)/(k.W-k.m.l-k.m.r)*(k.x1-k.x0));let h=`<b>${x}</b>`;
+    k.c.series.forEach(s=>{if(!s.name)return;const p=s.pts.find(q=>q[0]===x);if(!p)return;const b=(s.band||[]).find(q=>q[0]===x);h+=`<br><span style="color:${s.color}">■</span> ${esc(s.name)}: ${k.yf(p[1])}${b&&b[3]-b[2]>1e-9?` (${k.yf(b[2])}–${k.yf(b[3])})`:''}`});
+    tip.innerHTML=h;tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(0,px+12),r.width-tw)+'px';tip.style.top='8px';
+    const gd=el.querySelector('#gd');gd.setAttribute('x1',k.X(x));gd.setAttribute('x2',k.X(x));gd.style.display='block'});
+  el.addEventListener('pointerleave',()=>{tip.style.display='none';const gd=el.querySelector('#gd');if(gd)gd.style.display='none'});
+  const ro=new ResizeObserver(d);ro.observe(el);draws.push(d);return d;
+}
+const redraw=()=>draws.forEach(f=>f());
+function seg(id,key,parse,after){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=parse(b.dataset.v);el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));after()})}
+const col=()=>({p:css('--pri'),s:css('--sec'),w:css('--cob'),c:css('--cpi'),i:css('--ink')});
+const NP=()=>L('New-build','Первинний'),NS=()=>L('Resale','Вторинний'),NW=()=>L('Wages','Зарплата');
+
+/* ---------- overview ---------- */
+function renderOverview(){
+  const kp=[
+    [sg(growth(H.primary,2021,2025),0),L('new-build prices, 2021→2025','первинний ринок, 2021→2025')],
+    [sg(growth(H.secondary,2021,2025),0),L('resale prices, 2021→2025','вторинний ринок, 2021→2025')],
+    [sg(growth(WG,2021,2025),0),L('nominal wage, 2021→2025','номінальна зарплата, 2021→2025')],
+    [sg(growth(real(WG),2021,2025),1),L('real wage, 2021→2025','реальна зарплата, 2021→2025')],
+    [pc(D.ratio_hist['Україна'][2026],1),L('of the wage goes on rent in Ukraine, 2026 (2021: ','оренди в зарплаті по Україні, 2026 (2021: ')+pc(D.ratio_hist['Україна'][2021],1)+')']];
+  $('kpis').innerHTML=kp.map(k=>`<div class="kpi"><b class="num">${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  const rw=real(WG),rows=[[L('New-build','Первинний ринок'),H.primary],[L('Resale','Вторинний ринок'),H.secondary],[L('Nominal wage','Зарплата номінальна'),WG],[L('Inflation (CPI)','Інфляція (ІСЦ)'),CPI],[L('Real wage','Зарплата реальна'),rw],[L('Real new-build','Первинний реальний'),real(H.primary)],[L('Real resale','Вторинний реальний'),real(H.secondary)]];
+  $('tPeriods').innerHTML=`<thead><tr><th>${L('Average annual growth','Середній річний темп')}</th><th>2016–2021</th><th>2021–2025</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td class="num">${sg(cagr(r[1],2016,2021))}</td><td class="num">${sg(cagr(r[1],2021,2025))}</td></tr>`).join('')}</tbody>`;
+}
+const fx=s=>S.real?real(s):s;
+chart($('chMain'),()=>{const C=col();const ser=[
+  {name:NW(),color:C.w,pts:pts(norm(fx(WG)))},
+  {name:NP(),color:C.p,pts:pts(norm(fx(H.primary)))},
+  {name:NS(),color:C.s,pts:pts(norm(fx(H.secondary)))}];
+  if(!S.real)ser.push({name:L('CPI','ІСЦ'),color:C.c,dash:1,w:2,pts:pts(norm(CPI))});
+  return {series:ser,war:2022,hl:S.real?[{v:100,t:L('2016 level','рівень 2016')}]:[],aria:L('Housing price indices, wages and CPI','Індекси цін на житло, зарплати та ІСЦ')}});
+chart($('chScis'),()=>{const C=col();return {series:[
+  {name:NP(),color:C.p,pts:pts(ratio(norm(H.primary),norm(WG)))},
+  {name:NS(),color:C.s,pts:pts(ratio(norm(H.secondary),norm(WG)))}],war:2022,hl:[{v:100,t:'2016'}],aria:L('Scissors index','Індекс ножиць')}});
+$('vNom').addEventListener('click',()=>{S.real=false;$('vNom').setAttribute('aria-pressed',true);$('vReal').setAttribute('aria-pressed',false);redraw()});
+$('vReal').addEventListener('click',()=>{S.real=true;$('vReal').setAttribute('aria-pressed',true);$('vNom').setAttribute('aria-pressed',false);redraw()});
+
+/* ---------- regions ---------- */
+const RH=D.ratio_hist,ryears=[2017,2018,2019,2020,2021,2025,2026];
+const inq=y=>{const v=Object.keys(RH).filter(r=>r!=='Україна'&&RH[r][y]!=null).map(r=>RH[r][y]);const m=v.reduce((a,b)=>a+b,0)/v.length;return {cv:sq(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)/m,mx:Math.max(...v)/Math.min(...v),over:v.filter(x=>x>.3).length,n:v.length}};
+function mkYears(id,key){const el=$(id);el.innerHTML=ryears.map(y=>`<button data-v="${y}" aria-pressed="${S[key]===y}">${y}</button>`).join('');seg(id,key,Number,renderRegions)}
+mkYears('ySel','yr');mkYears('cSel','cmp');
+function renderRegions(){
+  const y=S.yr,c=S.cmp,list=Object.keys(RH).filter(r=>RH[r][y]!=null).sort((a,b)=>RH[b][y]-RH[a][y]);const mx=Math.max(.6,...list.map(r=>Math.max(RH[r][y],RH[r][c]||0)));
+  const iy=inq(y),ic=inq(c);
+  $('ineq').innerHTML=[
+    [fmt(iy.mx,1)+'×',L(`gap between the most and least expensive oblast (${c}: ${fmt(ic.mx,1)}×)`,`різниця між найдорожчою й найдешевшою областю (${c}: ${fmt(ic.mx,1)}×)`)],
+    [fmt(iy.cv,2),L(`coefficient of variation across oblasts (${c}: ${fmt(ic.cv,2)})`,`коефіцієнт варіації між областями (${c}: ${fmt(ic.cv,2)})`)],
+    [L(iy.over+' of '+iy.n,iy.over+' з '+iy.n),L(`oblasts where rent exceeds 30% of the wage (${c}: ${ic.over})`,`областей, де оренда понад 30% зарплати (${c}: ${ic.over})`)]].map(k=>`<div><b class="num">${k[0]}</b><span class="small mut">${k[1]}</span></div>`).join('');
+  const rent=r=>{const s=D.rent_reg[r];return s&&s[y]},wage=r=>WREG[r]&&WREG[r][y];
+  $('rows').innerHTML=`<div class="rrow h"><span>${L('Oblast','Область')}</span><span></span><span style="text-align:right">${y}</span><span style="text-align:right">${L('vs '+c+', pp','з '+c+', п.п.')}</span></div>`+list.map(r=>{const v=RH[r][y],cv=RH[r][c],dd=cv!=null?(v-cv)*100:null;
+    return `<div class="rrow"><div class="nm">${esc(RN(r))}<small class="num">${rent(r)?money(rent(r))+' / '+money(wage(r)):''}</small></div><div class="track"><div class="thr" style="left:${.3/mx*100}%"></div><div class="bar${r==='Україна'?' ua':''}" style="width:${v/mx*100}%"></div>${cv!=null?`<div class="cmp" style="left:calc(${cv/mx*100}% - 1px)"></div>`:''}</div><div class="v">${pc(v)}</div><div class="d ${dd>0?'up':'dn'}">${dd==null?'—':(dd>0?'+':'−')+fmt(Math.abs(dd),1)}</div></div>`}).join('');
+}
+
+/* ---------- forecast ---------- */
+const st=s=>stat(s,BAS[S.basis]);
+function fanChart(id,s,color,nm){chart($(id),()=>{const ns=norm(s),f=fan(ns,st(ns),S.z);return {series:[{name:nm(),color,pts:pts(ns),dot:false,lv:false},{name:nm()+L(', forecast',', прогноз'),color,dash:1,pts:f.map(p=>[p[0],p[1]]),band:f}],fc:yrs(s).pop(),noLab:true,war:2022,aria:nm()}})}
+const fcSeries=()=>[[L('New-build, index 2016=100','Первинний ринок, індекс 2016=100'),H.primary,0],[L('Resale, index 2016=100','Вторинний ринок, індекс 2016=100'),H.secondary,0],[L('Nominal wage, UAH','Зарплата номінальна, грн'),WG,1],[L('Inflation (CPI), 2016=100','Інфляція (ІСЦ), 2016=100'),CPI,0],[L('Real wage, UAH at 2016 prices','Зарплата реальна, грн цін 2016'),real(WG),1]];
+function regFc(r){const R=D.rent_reg[r],W=WREG[r];if(!R||!W||RH[r][2026]==null)return null;const a=st(R),b=stat(W,BAS[S.basis]);const mu=a.mu-b.mu,sd=sq(a.sd**2+b.sd**2),h=10,x=RH[r][2026];return {now:x,base:x*ex(mu*h),lo:x*ex(mu*h-S.z*sd*sq(h)),hi:x*ex(mu*h+S.z*sd*sq(h))}}
+function renderForecast(){
+  $('tFc').innerHTML=`<thead><tr><th>${L('Indicator','Показник')}</th><th>${L('Latest','Остання точка')}</th><th>${L('Growth / yr','Темп / рік')}</th><th>${L('2036 min','2036 мін')}</th><th>${L('2036 base','2036 база')}</th><th>${L('2036 max','2036 макс')}</th></tr></thead><tbody>${fcSeries().map(([n,s,isW])=>{const v=isW?s:norm(s);const k=st(v),f=fan(v,k,S.z).pop(),l=yrs(v).pop();return `<tr><td>${n}</td><td class="num">${fmt(v[l])} (${l})</td><td class="num">${sg(ex(k.mu)-1)}</td><td class="num">${fmt(f[2])}</td><td class="num"><b>${fmt(f[1])}</b></td><td class="num">${fmt(f[3])}</td></tr>`}).join('')}</tbody>`;
+  const sc=ratio(norm(H.secondary),norm(WG)),sp=ratio(norm(H.primary),norm(WG)),fs=fan(sp,st(sp),S.z).pop(),f2=fan(sc,st(sc),S.z).pop();
+  const say=(f,l)=>f[1]<l?L('gets cheaper relative to wages','дешевшає відносно зарплат'):L('gets more expensive relative to wages','дорожчає відносно зарплат');
+  $('scisVerdict').textContent=L(`Base (${BNAME()[S.basis]}): new-build housing ${say(fs,sp[2025])} (scissors index ${fmt(sp[2025])} → ${fmt(fs[1])}), resale ${say(f2,sc[2025])} (${fmt(sc[2025])} → ${fmt(f2[1])}). Range for new-build: ${fmt(fs[2])}–${fmt(fs[3])}.`,`База (${BNAME()[S.basis]}): первинне житло ${say(fs,sp[2025])} (індекс ножиць ${fmt(sp[2025])} → ${fmt(fs[1])}), вторинне ${say(f2,sc[2025])} (${fmt(sc[2025])} → ${fmt(f2[1])}). Діапазон для первинного: ${fmt(fs[2])}–${fmt(fs[3])}.`);
+  const Lr=Object.keys(RH).map(r=>[r,regFc(r)]).filter(x=>x[1]).sort((a,b)=>b[1].base-a[1].base);const mx=Math.min(1,Math.max(.6,...Lr.map(x=>x[1].hi)));const P=v=>Math.min(v,mx)/mx*100;
+  $('rowsF').innerHTML=Lr.map(([r,f])=>`<div class="rrow f"><div class="nm">${esc(RN(r))}<small class="num">${L(`${pc(f.now,0)} in 2026 · range ${pc(f.lo,0)}–${pc(f.hi,0)}`,`${pc(f.now,0)} у 2026 · діапазон ${pc(f.lo,0)}–${pc(f.hi,0)}`)}</small></div><div class="rng"><div class="thr" style="left:${P(.3)}%"></div><div class="ln" style="left:${P(f.lo)}%;width:${P(f.hi)-P(f.lo)}%"></div><div class="now" style="left:${P(f.now)}%"></div><div class="b" style="left:${P(f.base)}%;${r==='Україна'?'background:var(--ink)':''}"></div></div><div class="v num"><b>${pc(f.base,0)}</b></div></div>`).join('');
+  const reg=Lr.filter(x=>x[0]!=='Україна').map(x=>x[1].base),m=reg.reduce((a,b)=>a+b,0)/reg.length,cv36=sq(reg.reduce((a,b)=>a+(b-m)**2,0)/reg.length)/m;
+  S.cv36=cv36;$('ineqF').textContent=L(`Coefficient of variation across oblasts: 2021 — ${fmt(inq(2021).cv,2)}, 2026 — ${fmt(inq(2026).cv,2)}, 2036 (base) — ${fmt(cv36,2)}.`,`Коефіцієнт варіації між областями: 2021 — ${fmt(inq(2021).cv,2)}, 2026 — ${fmt(inq(2026).cv,2)}, 2036 (база) — ${fmt(cv36,2)}.`);
+}
+fanChart('fP',H.primary,'var(--pri)',NP);fanChart('fS',H.secondary,'var(--sec)',NS);fanChart('fW',WG,'var(--cob)',NW);
+chart($('fScis'),()=>{const C=col(),a=ratio(norm(H.primary),norm(WG)),b=ratio(norm(H.secondary),norm(WG)),fa=fan(a,st(a),S.z),fb=fan(b,st(b),S.z);
+  return {series:[{name:NP(),color:C.p,pts:pts(a),dot:false,nl:1},{name:NP(),color:C.p,dash:1,pts:fa.map(p=>[p[0],p[1]]),band:fa},{name:NS(),color:C.s,pts:pts(b),dot:false,nl:1},{name:NS(),color:C.s,dash:1,pts:fb.map(p=>[p[0],p[1]]),band:fb}],fc:2025,war:2022,hl:[{v:100,t:'2016'}],aria:L('Scissors forecast','Прогноз ножиць')}});
+seg('basis','basis',String,update);seg('zsel','z',Number,update);
+
+/* ---------- backcast ---------- */
+const BE=[2019,2020,2021,2022,2023];
+$('beSel').innerHTML=BE.map(y=>`<button data-v="${y}" aria-pressed="${S.be===y}">${y}</button>`).join('');
+const BIND=()=>[[L('New-build','Первинний ринок'),H.primary],[L('Resale','Вторинний ринок'),H.secondary],[L('Wage','Зарплата'),WG]];
+function back(s){const k=stat(s,BAS.all,S.be),out=[];for(let y=S.be+1;y<=2025;y++){const h=y-S.be,p=s[S.be]*ex(k.mu*h),lo=s[S.be]*ex(k.mu*h-S.z*k.sd*sq(h)),hi=s[S.be]*ex(k.mu*h+S.z*k.sd*sq(h));out.push({y,p,lo,hi,a:s[y],nv:s[S.be]})}return out}
+function bChart(id,s,color){chart($(id),()=>{const b=back(s),f=[[S.be,s[S.be],s[S.be],s[S.be]],...b.map(r=>[r.y,r.p,r.lo,r.hi])];return {series:[{name:L('Actual','Факт'),color:css('--ink'),pts:pts(sub(s,2010,2025)),w:2},{name:L('Model','Модель'),color,dash:1,pts:f.map(p=>[p[0],p[1]]),band:f}],fc:S.be,fcl:L('test','тест'),x0:s===WG?2012:2016,noLab:true,aria:'Back-cast'}})}
+bChart('bP',H.primary,'var(--pri)');bChart('bS',H.secondary,'var(--sec)');bChart('bW',WG,'var(--cob)');
+function renderBack(){
+  let rows='',sum='';BIND().forEach(([n,s])=>{const b=back(s);const mape=b.reduce((a,r)=>a+Math.abs(r.p/r.a-1),0)/b.length,naive=b.reduce((a,r)=>a+Math.abs(r.nv/r.a-1),0)/b.length,cov=b.filter(r=>r.a>=r.lo&&r.a<=r.hi).length;
+    sum+=`<div><span class="small mut">${n}: ${L('model MAPE','MAPE моделі')}</span><br><b class="num">${pc(mape)}</b> <span class="small mut num">${L('naive','наївний')} ${pc(naive)}</span><br><span class="small ${mape<naive?'ok':'no'}">${mape<naive?L('better than naive','краще за наївний'):L('worse than naive','гірше за наївний')}</span><span class="small mut"> · ${L(`within range ${cov} of ${b.length}`,`у діапазоні ${cov} з ${b.length}`)}</span></div>`;
+    rows+=b.map(r=>{const inR=r.a>=r.lo&&r.a<=r.hi;return `<tr><td>${n}</td><td class="num">${r.y}${(r.y===2025&&s!==WG)?'*':''}</td><td class="num">${fmt(r.p)}</td><td class="num">${fmt(r.a)}</td><td class="num">${(r.p-r.a>=0?'+':'−')+fmt(Math.abs(r.p-r.a))}</td><td class="num">${sg(r.p/r.a-1)}</td><td class="${inR?'ok':'no'}">${inR?L('yes','так'):L('no','ні')}</td></tr>`}).join('')});
+  $('bsum').innerHTML=sum;
+  $('tB').innerHTML=`<thead><tr><th>${L('Indicator','Показник')}</th><th>${L('Year','Рік')}</th><th>${L('Forecast','Прогноз')}</th><th>${L('Actual','Факт')}</th><th>${L('Error','Відхилення')}</th><th>${L('Relative','Відносне')}</th><th>${L('Within range','У діапазоні')}</th></tr></thead><tbody>${rows}</tbody>`;
+  const RR=Object.keys(RH).filter(r=>r!=='Україна'&&RH[r][2021]!=null&&RH[r][2026]!=null).map(r=>{const a=stat(sub(D.rent_reg[r],2017,2021),BAS.all),b=stat(sub(WREG[r],2017,2021),BAS.all),mu=a.mu-b.mu,x=RH[r][2021];return {r,p25:x*ex(mu*4),p26:x*ex(mu*5),a25:RH[r][2025],a26:RH[r][2026],n:x}});
+  const mae=(k,a)=>RR.reduce((s,o)=>s+Math.abs(o[k]-o[a]),0)/RR.length*100;
+  const top=k=>RR.slice().sort((a,b)=>b[k]-a[k]).slice(0,5).map(o=>o.r);const hit=top('p26').filter(r=>top('a26').includes(r)).length;
+  $('bReg').innerHTML=`<div><span class="small mut">${L('Error 2025, pp','Похибка 2025, п.п.')}</span><br><b class="num">${fmt(mae('p25','a25'),1)}</b> <span class="small mut">${L('naive','наївний')} ${fmt(mae('n','a25'),1)}</span></div><div><span class="small mut">${L('Error 2026, pp','Похибка 2026, п.п.')}</span><br><b class="num">${fmt(mae('p26','a26'),1)}</b> <span class="small mut">${L('naive','наївний')} ${fmt(mae('n','a26'),1)}</span></div><div><span class="small mut">${L('Top 5 most burdened oblasts in 2026','Топ-5 найобтяжливіших областей 2026')}</span><br><b class="num">${L(hit+' of 5',hit+' з 5')}</b> <span class="small mut">${L('identified by the model','вгадано моделлю')}</span></div>`;
+  $('tBR').innerHTML=`<thead><tr><th>${L('Oblast','Область')}</th><th>${L('2021 actual','2021 факт')}</th><th>${L('2025 forecast','2025 прогноз')}</th><th>${L('2025 actual','2025 факт')}</th><th>${L('2026 forecast','2026 прогноз')}</th><th>${L('2026 actual','2026 факт')}</th></tr></thead><tbody>${RR.map(o=>`<tr><td>${esc(RN(o.r))}</td><td class="num">${pc(o.n)}</td><td class="num">${pc(o.p25)}</td><td class="num">${pc(o.a25)}</td><td class="num">${pc(o.p26)}</td><td class="num">${pc(o.a26)}</td></tr>`).join('')}</tbody>`;
+}
+seg('beSel','be',Number,()=>{renderBack();redraw()});
+
+/* ---------- personal ---------- */
+const PREG=Object.keys(RH).filter(r=>r!=='Україна'&&RH[r][2026]!=null&&D.wage_reg_latest[r]);
+function fillRegions(){const cur=$('pReg').value||'Україна';const list=['Україна',...PREG.slice().sort((a,b)=>RN(a).localeCompare(RN(b),S.lang==='uk'?'uk':'en'))];$('pReg').innerHTML=list.map(r=>`<option value="${esc(r)}">${esc(RN(r))}</option>`).join('');$('pReg').value=cur}
+const NET=.77;
+function pHints(){const r=$('pReg').value,g=D.wage_reg_latest[r],rt=D.rent_latest[r].value;
+  $('pSalHint').textContent=L(`Oblast average ${money(g)} (gross, Oct 2026) minus 23% tax`,`Середня по області ${money(g)} (брутто, 10.2026) − 23% податків`);$('pRentHint').textContent=L(`State Statistics average: ${money(rt)} (Oct 2026)`,`Середня за Держстатом: ${money(rt)} (10.2026)`)}
+function pDefaults(){const r=$('pReg').value,g=D.wage_reg_latest[r],rt=D.rent_latest[r].value;$('pSal').value=Math.round(g*NET/100)*100;$('pRent').value=Math.round(rt/50)*50;pHints()}
+function rates(r){const a=stat(D.rent_reg[r],BAS[S.basis]),b=stat(WREG[r],BAS[S.basis]),m=$('pMkt').value,h=stat(H[m],BAS[S.basis]);const k=S.z/sq(10);
+  const s=S.scen==='pes'?1:S.scen==='opt'?-1:0;return {w:b.mu-s*k*b.sd,r:a.mu+s*k*a.sd,h:h.mu+s*k*h.sd}}
+let PL={sv:[],pr:[]};
+const yWord=n=>S.lang==='uk'?(n%10===1&&n%100!==11?'рік':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?'роки':'років'):(n===1?'year':'years');
+function renderPersonal(){
+  const r=$('pReg').value,sal=+$('pSal').value||0,rent=+$('pRent').value||0,price=+$('pPrice').value||0,sv0=+$('pSav0').value||0,sh=(+$('pShare').value||0)/100,yl=(+$('pYield').value||0)/100;const g=rates(r);
+  const share=sal?rent/sal:0,share36=sal?rent*ex(g.r*10)/(sal*ex(g.w*10)):0;
+  let sv=sv0,yrsN=null;const SV=[[2026,sv0]],PR=[[2026,price]];
+  for(let t=1;t<=60;t++){sv=sv*(1+yl)+12*sal*ex(g.w*(t-.5))*sh;const p=price*ex(g.h*t);if(t<=40){SV.push([2026+t,sv]);PR.push([2026+t,p])}if(yrsN==null&&sv>=p){yrsN=t;break}}
+  const lim=Math.max(10,Math.min(40,(yrsN||40)+2));PL={sv:SV.filter(p=>p[0]<=2026+lim),pr:PR.filter(p=>p[0]<=2026+lim)};
+  const need=rent/.3;
+  $('pRes').innerHTML=[[pc(share,0),L('of the wage goes on rent now','зарплати йде на оренду зараз')],[pc(share36,0),L('in 2036 under this scenario','у 2036 році за цим сценарієм')],[yrsN?yrsN+' '+yWord(yrsN):L('60+ years','60+ років'),L('of saving for a flat','накопичувати на квартиру')+(yrsN?L(` (until ${2026+yrsN})`,` (до ${2026+yrsN})`):'')],[money(Math.round(need/100)*100),L('wage at which rent = 30%','зарплата, за якої оренда = 30%')]].map(k=>`<div><b class="num">${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  const sn={pes:L('worse','гірший'),base:L('base','базовий'),opt:L('better','кращий')}[S.scen];
+  $('pNote').textContent=L(`Scenario “${sn}”, ${BNAME()[S.basis]}: wage ${sg(ex(g.w)-1)}/yr, rent ${sg(ex(g.r)-1)}/yr, flat price ${sg(ex(g.h)-1)}/yr. For Ukraine and every oblast the flat price follows the national index: there are no regional purchase price indices.`,`Сценарій «${sn}», ${BNAME()[S.basis]}: зарплата ${sg(ex(g.w)-1)}/рік, оренда ${sg(ex(g.r)-1)}/рік, ціна квартири ${sg(ex(g.h)-1)}/рік. Для «Україна» та всіх областей ціна квартири росте за національним індексом — регіональних індексів купівлі немає.`);
+  pDraw();
+}
+const pDraw=chart($('pCh'),()=>({series:[{name:L('Flat price','Ціна квартири'),color:css('--pri'),pts:PL.pr,lv:false},{name:L('Savings','Заощадження'),color:css('--cob'),pts:PL.sv,lv:false}],y0:0,yf:v=>v===0?'0':v>=1e7?fmt(v/1e6)+L('M',' млн'):v>=1e6?fmt(v/1e6,1)+L('M',' млн'):fmt(v/1e3)+L('k',' тис'),aria:L('Savings vs flat price','Заощадження проти ціни квартири')}));
+['pSal','pRent','pPrice','pSav0','pShare','pYield'].forEach(id=>$(id).addEventListener('input',renderPersonal));
+$('pMkt').addEventListener('change',renderPersonal);$('pReg').addEventListener('change',()=>{pDefaults();renderPersonal()});$('pReset').addEventListener('click',()=>{pDefaults();renderPersonal()});
+$('pf').addEventListener('submit',e=>e.preventDefault());
+seg('pScen','scen',String,renderPersonal);
+
+/* ---------- team claims ---------- */
+function renderClaims(){
+  const all=BAS.all,war=BAS.war;const mp=x=>ex(x)-1;
+  const pa=stat(H.primary,all).mu,sa=stat(H.secondary,all).mu,pw=stat(H.primary,war).mu,sw=stat(H.secondary,war).mu;
+  const rw=real(WG),rwG=growth(rw,2021,2025),nwG=growth(WG,2021,2025),hpR=growth(real(H.primary),2021,2025),hsR=growth(real(H.secondary),2021,2025),hpRpre=growth(real(H.primary),2016,2021),rwPre=growth(rw,2016,2021);
+  const t26=Object.keys(RH).filter(r=>r!=='Україна'&&RH[r][2026]!=null).sort((a,b)=>RH[b][2026]-RH[a][2026]).slice(0,5),wN=t26.filter(r=>WEST.includes(r)).length,kyivTop=t26.includes('Київ');
+  const c21=inq(2021).cv,c26=inq(2026).cv,c36=S.cv36;
+  const nScore=(pw>sw)+(pa>sa);
+  const C=[
+   [L('Flat prices will rise, especially for new-builds','Ціни на квартири зростатимуть, особливо на новобудови'),nScore===2?'yes':nScore===1?'part':'no',
+    L(`The base forecast shows both markets rising. In wartime new-build prices grew ${sg(mp(pw))}/yr vs ${sg(mp(sw))} for resale, but over 2016–2025 as a whole resale grew faster (${sg(mp(sa))} vs ${sg(mp(pa))}/yr).`,`Базовий прогноз — зростання обох ринків. У війну первинний ринок дорожчав на ${sg(mp(pw))}/рік проти ${sg(mp(sw))} для вторинного, але за 2016–2025 загалом швидше росла вторинка (${sg(mp(sa))} проти ${sg(mp(pa))}/рік).`)],
+   [L('Resale will rise more slowly and unevenly (big cities vs small towns)','Вторинний ринок дорожчатиме повільніше й нерівномірно (великі міста vs малі)'),'part',
+    L('Slower only in wartime (see above). Regional unevenness of purchase prices cannot be tested: State Statistics indices have no oblast breakdown.','Повільніше — лише у воєнний період (див. вище). Регіональну нерівномірність цін купівлі перевірити неможливо: індекси Держстату не мають розбивки за областями.')],
+   [L('Wages will grow, but inflation will eat the gains','Зарплата зростатиме, але інфляція «з’їдатиме» приріст'),(nwG>.3&&rwG<.05)?'yes':'part',
+    L(`2021→2025: nominal wage ${sg(nwG,0)}, real wage ${sg(rwG,1)}: almost all of the gain went to inflation. The 2026 estimate already shows real wages recovering.`,`2021→2025 номінальна зарплата ${sg(nwG,0)}, а реальна ${sg(rwG,1)}: майже весь приріст пішов на інфляцію. Оцінка 2026 року вже показує відновлення реальної зарплати.`)],
+   [L('Flat prices will grow faster than real incomes','Ціни на квартири зростатимуть швидше за реальні доходи'),(hpR>rwG&&hpRpre<rwPre)?'part':(hpR>rwG?'yes':'no'),
+    L(`In wartime (2021→2025) the real new-build price changed ${sg(hpR,1)}, resale ${sg(hsR,1)}, the real wage ${sg(rwG,1)}: yes. But in 2016–2021 the real wage rose ${sg(rwPre,0)} while the real housing price changed ${sg(hpRpre,0)}, so this is not a long-run pattern.`,`У війну (2021→2025) реальна ціна первинного житла ${sg(hpR,1)}, вторинного ${sg(hsR,1)}, реальна зарплата ${sg(rwG,1)} — так. Але у 2016–2021 реальна зарплата зросла на ${sg(rwPre,0)}, а реальна ціна житла змінилася на ${sg(hpRpre,0)}, тож це не довгострокова закономірність.`)],
+   [L('Rent will be highest in big cities and regions where people moved','Оренда буде найдорожчою у великих містах і регіонах, куди переїхали люди'),wN>=3&&!kyivTop?'part':wN>=3?'yes':'no',
+    L(`Top 5 by rent share in 2026: ${t26.map(RN).join(', ')}; ${wN} of 5 are western, i.e. regions hosting displaced people. Kyiv city, by State Statistics data, is only ${pc(RH['Київ'][2026],0)}, below the national average (${pc(RH['Україна'][2026],0)}).`,`Топ-5 за часткою оренди у 2026: ${t26.map(RN).join(', ')} — ${wN} з 5 західні, тобто регіони прийому переселенців. Київ за даними Держстату — лише ${pc(RH['Київ'][2026],0)}, нижче середнього по Україні (${pc(RH['Україна'][2026],0)}).`)],
+   [L('Regional and structural inequality in access to housing will deepen','Регіональна та структурна нерівність у доступі до житла посилиться'),(c26>c21&&c36>c26)?'yes':(c26>c21||c36>c26)?'part':'no',
+    L(`Spread of the rent share across oblasts: coefficient of variation ${fmt(c21,2)} (2021) → ${fmt(c26,2)} (2026) → ${fmt(c36,2)} in 2036 under the base scenario (${BNAME()[S.basis]}).`,`Розкид частки оренди між областями: коефіцієнт варіації ${fmt(c21,2)} (2021) → ${fmt(c26,2)} (2026) → ${fmt(c36,2)} у 2036 за базовим сценарієм (${BNAME()[S.basis]}).`)]];
+  const BL={yes:['b-yes',L('Confirmed','Підтверджується')],part:['b-part',L('Partly','Частково')],no:['b-no',L('Not confirmed','Не підтверджується')]};
+  $('claims').innerHTML=C.map(c=>`<div class="claim"><div><q>${esc(c[0])}</q></div><div><span class="badge ${BL[c[1]][0]}">${BL[c[1]][1]}</span><div>${esc(c[2])}</div></div></div>`).join('');
+}
+
+function update(){renderForecast();renderClaims();renderPersonal();redraw()}
+function renderAll(){renderOverview();renderRegions();renderBack();fillRegions();pHints();update()}
+applyStatic();fillRegions();pDefaults();renderAll();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+</body>
+</html>

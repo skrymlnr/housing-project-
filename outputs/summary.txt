@@ -1,0 +1,174 @@
+=== National panel (key years) ===
+      wage_nominal  wage_real_2025prices  cpi_yoy_pct  price_primary_yoy_pct  price_secondary_yoy_pct  rent_nominal  rent_to_wage_pct  price_to_wage_primary_2016_100  price_to_wage_secondary_2016_100
+year                                                                                                                                                                                                   
+2010        1982.2               10213.0          9.4                    NaN                      NaN           NaN               NaN                             NaN                               NaN
+2016        4483.7               11232.4         13.9                    NaN                      NaN           NaN               NaN                           100.0                             100.0
+2021       12980.1               21142.3          9.4                   13.5                     15.7        4145.6              31.9                            49.3                              53.5
+2022       13374.3               18123.4         20.2                   14.6                     12.1        5087.9              38.0                            54.8                              58.2
+2023       14300.5               17164.3         12.9                   12.8                     15.6        6276.5              43.9                            57.8                              62.9
+2024       17508.8               19732.5          6.5                   15.0                     11.6        6982.4              39.9                            54.3                              57.4
+2025       20651.9               20651.9         12.7                   15.8                     11.6        7628.5              36.9                            53.3                              54.3
+
+=== Pre-war vs war (CAGR, %/yr) ===
+                  indicator  series_start  pre-war (start–2021), %/yr  war (2021–2025), %/yr  full period (start–2025), %/yr
+             Wage (nominal)          2010                        18.6                   12.3                            16.9
+                Wage (real)          2010                         6.8                   -0.6                             4.8
+  Prices: primary (nominal)          2016                         7.4                   14.5                            10.5
+     Prices: primary (real)          2016                        -1.5                    1.4                            -0.2
+Prices: secondary (nominal)          2016                         9.1                   12.7                            10.7
+   Prices: secondary (real)          2016                         0.1                   -0.2                            -0.0
+     Rent, 1-room (nominal)          2017                        10.3                   16.5                            13.4
+        Rent, 1-room (real)          2017                         2.5                    3.1                             2.8
+
+=== Rent-to-wage by region, 2021 -> 2025 ===
+         region  rent_to_wage_pct_2021  rent_to_wage_pct_2025  change_pp
+    Zakarpattia                   34.9                   55.7       20.8
+     Chernivtsi                   34.8                   48.5       13.7
+           Lviv                   39.9                   47.6        7.6
+   Khmelnytskyi                   32.6                   46.0       13.4
+          Rivne                   30.6                   45.8       15.2
+Ivano-Frankivsk                   20.9                   43.0       22.1
+       Cherkasy                   31.3                   41.8       10.5
+          Volyn                   28.1                   41.1       13.0
+       Ternopil                   25.5                   40.1       14.7
+      Vinnytsia                   29.4                   38.1        8.7
+       Zhytomyr                   34.5                   37.1        2.6
+     Kirovohrad                   24.6                   33.4        8.8
+        Poltava                   30.8                   33.3        2.5
+      Chernihiv                   29.6                   27.8       -1.8
+      Kyiv City                   39.0                   24.9      -14.0
+ Dnipropetrovsk                   25.1                   24.5       -0.6
+    Kyiv Oblast                   26.5                   24.2       -2.3
+           Sumy                   20.0                   23.8        3.9
+          Odesa                   43.4                   22.9      -20.5
+        Kharkiv                   41.1                   18.2      -22.9
+       Mykolaiv                   23.0                   17.0       -6.0
+   Zaporizhzhia                   20.5                   15.2       -5.3
+        Kherson                   23.8                   14.6       -9.2
+
+Max/min ratio 2021: 2.39; 2025: 3.81; coefficient of variation 2021: 0.248; 2025: 0.362
+
+=== Scenario real growth rates 2026–2036 (%/yr) ===
+scenario          min  base   max
+indicator                        
+price_primary   -1.48 -0.22  1.39
+price_secondary -0.23 -0.03  0.14
+rent_1room       2.47  2.78  3.10
+wage            -0.58  4.81  6.84
+Inflation assumption (median CPI 2016–2025): 11.8%
+
+=== 2036: real values (2025 prices) ===
+scenario             min     base      max
+indicator                                 
+price_primary       83.2     95.8    114.2
+price_secondary     97.3     99.5    101.3
+rent_1room        9972.4  10315.0  10669.3
+wage             19361.3  34611.4  42752.3
+
+=== 2036: nominal values (baseline inflation) ===
+scenario             min      base       max
+indicator                                   
+price_primary      711.0     818.4     975.8
+price_secondary    831.3     850.1     865.5
+rent_1room       34014.0   35182.6   36391.3
+wage             66037.9  118053.6  145820.8
+
+=== Price-to-wage 2036 (2025=100): matching scenarios and extreme combinations ===
+      indicator price_scenario wage_scenario  growth_gap_pp_per_year  price_to_wage_2036_(2025=100)
+  price_primary            min           min                    -0.9                           90.5
+  price_primary            min           max                    -8.3                           41.0
+  price_primary           base          base                    -5.0                           58.3
+  price_primary            max           min                     2.0                          124.2
+  price_primary            max           max                    -5.4                           56.2
+price_secondary            min           min                     0.4                          104.0
+price_secondary            min           max                    -7.1                           47.1
+price_secondary           base          base                    -4.8                           59.5
+price_secondary            max           min                     0.7                          108.3
+price_secondary            max           max                    -6.7                           49.0
+     rent_1room            min           min                     3.1                          139.4
+     rent_1room            min           max                    -4.4                           63.1
+     rent_1room           base          base                    -2.0                           80.7
+     rent_1room            max           min                     3.7                          149.2
+     rent_1room            max           max                    -3.7                           67.6
+
+=== Rent-to-wage by region: 2025 and 2036 by scenario ===
+scenario         2025_actual  optimistic  baseline  pessimistic
+region                                                         
+Zakarpattia             55.7        54.1      69.0        127.3
+Ivano-Frankivsk         43.0        45.4      57.9        107.3
+Khmelnytskyi            46.0        41.3      52.7         97.2
+Ternopil                40.1        35.2      44.9         83.0
+Chernivtsi              48.5        34.2      43.7         81.1
+Cherkasy                41.8        34.0      43.4         80.2
+Volyn                   41.1        33.3      42.4         78.2
+Rivne                   45.8        33.1      42.3         78.1
+Lviv                    47.6        29.1      37.1         68.6
+Kirovohrad              33.4        28.8      36.8         68.2
+Zhytomyr                37.1        26.6      34.0         62.7
+Poltava                 33.3        25.4      32.4         60.1
+Vinnytsia               38.1        20.8      26.6         49.1
+Chernihiv               27.8        17.1      21.9         40.4
+Sumy                    23.8        16.9      21.6         40.0
+Dnipropetrovsk          24.5        16.9      21.6         40.0
+Kyiv Oblast             24.2        15.0      19.2         35.5
+Kyiv City               24.9        12.0      15.3         28.4
+Mykolaiv                17.0        10.3      13.1         24.3
+Zaporizhzhia            15.2         7.9      10.1         18.8
+Odesa                   22.9         6.9       8.9         16.5
+Kharkiv                 18.2         6.2       8.0         14.9
+Kherson                 14.6         5.9       7.5         13.9
+
+Coefficient of variation 2036 (baseline): 0.555
+
+=== National back-cast (training 2016–2022; training inflation 10.9%) ===
+      indicator  year  forecast  forecast_prewar_trend_only  actual  error_abs  error_pct
+  price_primary  2023     177.7                       178.7   184.5       -6.8       -3.7
+  price_primary  2024     193.1                       195.2   212.2      -19.1       -9.0
+  price_primary  2025     209.9                       213.3   245.7      -35.9      -14.6
+price_secondary  2023     190.5                       192.8   200.7      -10.2       -5.1
+price_secondary  2024     209.1                       214.1   224.0      -14.9       -6.6
+price_secondary  2025     229.5                       237.8   249.9      -20.5       -8.2
+           wage  2023   15558.3                     15846.4 14300.5     1257.7        8.8
+           wage  2024   18098.8                     18775.4 17508.8      590.0        3.4
+           wage  2025   21054.2                     22245.8 20651.9      402.3        1.9
+     rent_1room  2023    5777.5                      5781.6  6276.5     -499.0       -8.0
+     rent_1room  2024    6560.6                      6569.8  6982.4     -421.8       -6.0
+     rent_1room  2025    7449.8                      7465.6  7628.5     -178.7       -2.3
+      indicator    MAE   RMSE  MAPE_pct  mean_bias_pct
+  price_primary  20.56  23.77      9.08          -9.08
+price_secondary  15.18  15.76      6.64          -6.64
+     rent_1room 366.52 391.11      5.44          -5.44
+           wage 749.99 835.02      4.70           4.70
+
+=== Regional rent back-cast 2023–2025: MAPE 16.0%, bias -4.9%, regions 22 ===
+      MAPE  bias
+year            
+2023  11.3  -4.1
+2024  17.1  -5.7
+2025  19.7  -4.9
+
+=== Rent-share back-cast 2025 (training 2017–2021): MAE 13.9 pp, MAPE 38.1%, regions 23 ===
+         region  share_2021_pct  forecast_2025_pct  actual_2025_pct  error_pp  error_pct
+Ivano-Frankivsk            20.9               14.5             43.0     -28.5      -66.3
+          Rivne            30.6               17.5             45.8     -28.4      -61.9
+    Zakarpattia            34.9               29.1             55.7     -26.5      -47.7
+     Chernivtsi            34.8               22.3             48.5     -26.1      -53.9
+      Vinnytsia            29.4               14.9             38.1     -23.2      -61.0
+           Lviv            39.9               24.4             47.6     -23.1      -48.6
+       Ternopil            25.5               18.6             40.1     -21.5      -53.6
+          Volyn            28.1               20.1             41.1     -21.0      -51.1
+   Khmelnytskyi            32.6               27.0             46.0     -19.0      -41.3
+       Cherkasy            31.3               24.7             41.8     -17.1      -40.9
+     Kirovohrad            24.6               20.8             33.4     -12.5      -37.6
+           Sumy            20.0               14.6             23.8      -9.3      -38.9
+       Zhytomyr            34.5               28.4             37.1      -8.7      -23.5
+        Poltava            30.8               27.1             33.3      -6.2      -18.7
+ Dnipropetrovsk            25.1               19.9             24.5      -4.6      -18.7
+      Chernihiv            29.6               23.8             27.8      -4.0      -14.2
+    Kyiv Oblast            26.5               21.3             24.2      -2.9      -11.9
+   Zaporizhzhia            20.5               16.4             15.2       1.2        7.6
+        Kherson            23.8               17.1             14.6       2.5       17.3
+          Odesa            43.4               26.6             22.9       3.7       16.3
+       Mykolaiv            23.0               22.5             17.0       5.5       32.3
+      Kyiv City            39.0               33.5             24.9       8.5       34.2
+        Kharkiv            41.1               32.8             18.2      14.6       79.9

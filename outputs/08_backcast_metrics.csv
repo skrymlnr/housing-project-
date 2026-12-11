@@ -1,0 +1,5 @@
+﻿indicator,MAE,RMSE,MAPE_pct,mean_bias_pct
+price_primary,20.561,23.767,9.081,-9.081
+price_secondary,15.18,15.755,6.636,-6.636
+rent_1room,366.518,391.106,5.445,-5.445
+wage,749.99,835.016,4.704,4.704
