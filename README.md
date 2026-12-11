@@ -1,6 +1,6 @@
 # Housing Affordability and Structural Inequality in Ukraine (2010–2036)
 
-Group sociology project. Workflow: `MY_FORECAST.md` (first commit, never edited) → analytical system → forecast → back-cast → sociological scenario.
+Group sociology project. Workflow: `MY_FORECAST.md` → analytical system → forecast → back-cast → sociological scenario.
 
 ## Structure
 
