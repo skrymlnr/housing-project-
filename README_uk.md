@@ -69,3 +69,15 @@ python3 analysis.py
 - Національна частка оренди рахується від зарплати ПФУ, регіональна — від зарплати Держстату (вона вища за рівнем), тож ці частки не порівнюються напряму.
 - Ряд оренди короткий (з 2017 року), тому діапазон сценаріїв оренди вузький (2,5–3,1% на рік реально) і, ймовірно, занижує невизначеність.
 - Прогноз є екстраполяцією історичних тенденцій. Мир, масове повернення людей, програми доступного житла або новий шок можуть змінити траєкторії поза межами сценаріїв.
+
+## Live calculator
+**[Open the calculator](https://<твій-нік>.github.io/housing-project-/)**
+
+## Key results
+![Wages: nominal vs real](outputs/01_wage_nominal_vs_real.png)
+![Growth gap](outputs/03_growth_gap.png)
+![Regional rent share 2021–2025](outputs/04_regional_rent_share_2021_2025.png)
+![Forecast to 2036](outputs/05_forecast_2036_scenarios.png)
+![Back-cast](outputs/08_backcast_national.png)
+
+Full tables: [`outputs/`](outputs/) · Summary: [`outputs/summary.txt`](outputs/summary.txt)
